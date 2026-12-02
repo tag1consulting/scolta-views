@@ -169,6 +169,11 @@ class CompareController extends ControllerBase {
     $view = Views::getView('articles_sql');
     $view->setDisplay('page_1');
     $view->setHandlerOption('page_1', 'filter', 'field_tags_target_id', 'operator', $listing['operator']);
+    // "Any of" joins the tags once per match, which lists an article with
+    // two of them twice. The view's own "all of" needs no DISTINCT, which
+    // is slow on a large table.
+    $view->initQuery();
+    $view->getQuery()->options['distinct'] = $listing['operator'] === 'or';
     $view->setExposedInput([
       'tags' => $tids('tags', $listing['tags']),
       'category' => $tids('category', array_filter([$listing['category']]))[0] ?? 'All',

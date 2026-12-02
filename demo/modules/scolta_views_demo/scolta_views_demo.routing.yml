@@ -5,3 +5,6 @@ scolta_views_demo.compare:
     _title: 'SQL and Scolta views compared'
   requirements:
     _permission: 'access content'
+  options:
+    # The page cache ignores max-age, and every run must query afresh.
+    no_cache: TRUE
