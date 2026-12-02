@@ -47,12 +47,34 @@ test('the front page block matches its SQL twin and loads more in place', async 
   await expect(titles('scolta')).toHaveCount(5);
   expect(await titles('scolta').allInnerTexts()).toEqual(await titles('sql').allInnerTexts());
   await shot(page, 'front-page', { fullPage: true });
-  await page.locator('#block-olivero-latest-promoted-scolta').getByRole('button', { name: 'Load more' }).click();
-  await expect(titles('scolta')).toHaveCount(10);
+  // A double click must not append the next page twice.
+  await page.locator('#block-olivero-latest-promoted-scolta').getByRole('button', { name: 'Load more' }).dblclick();
+  await expect(listing(page).first()).toHaveAttribute('aria-busy', 'false');
+  const loaded = await titles('scolta').allInnerTexts();
+  expect(loaded).toHaveLength(10);
+  expect(new Set(loaded).size).toBe(10);
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('a numbered page link keeps every chosen tag, so the URL reproduces it', async ({ page, context }) => {
+  await page.goto('/articles-scolta');
+  const form = page.locator('.views-exposed-form');
+  await form.getByLabel('Tags').selectOption(TAGS.map((label) => ({ label })));
+  await form.getByRole('button', { name: 'Apply' }).click();
+  await page.locator('.pager').getByText('Next ›').click();
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  const rows = await page.locator('.views-field-title a').allInnerTexts();
+  expect(new URL(page.url()).searchParams.getAll('tags[]')).toHaveLength(2);
+
+  const shared = await context.newPage();
+  await shared.goto(page.url());
+  await expect(listing(shared)).toHaveAttribute('aria-busy', 'false');
+  expect(await shared.locator('.views-field-title a').allInnerTexts()).toEqual(rows);
+});
+
 test('a cold listing never requests the word index', async ({ page }) => {
+  const wordIndex = [];
+  page.on('request', (request) => request.url().includes('.pf_index') && wordIndex.push(request.url()));
   const requests = [];
   page.on('requestfinished', async (request) => {
     const sizes = await request.sizes();
@@ -66,7 +88,7 @@ test('a cold listing never requests the word index', async ({ page }) => {
   await filter(page, '/articles-scolta');
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
 
-  expect(requests.filter(([url]) => url.includes('.pf_index'))).toEqual([]);
+  expect(wordIndex).toEqual([]);
 
   const rows = requests
     .map(([url, bytes]) => `<tr><td>${url}</td><td>${bytes}</td></tr>`)
@@ -100,14 +122,27 @@ test('the Views UI offers the Scolta index with its filters and sorts', async ({
 
 test('unsupported Views features are refused when the view is saved', async ({ page }) => {
   await logIn(page);
-  for (const feature of ['relationship', 'aggregation', 'ajax', 'format', 'view-mode', 'all-items',
-    'or-group', 'two-sorts', 'custom-text', 'contextual-filter', 'exposed-operator', 'result-summary']) {
+  const messages = {
+    relationship: 'Relationships are not supported.',
+    aggregation: 'Aggregation is not supported.',
+    ajax: 'Use AJAX must be off.',
+    format: 'Use the "Scolta listing" format.',
+    'view-mode': 'Show fields.',
+    'all-items': 'Use a pager or a fixed number of items.',
+    'or-group': 'Filters can only be combined with AND.',
+    'two-sorts': 'Only one sort can apply at a time.',
+    'custom-text': 'Global: Custom text is not in the Scolta index',
+    'contextual-filter': 'Global: Null is not in the Scolta index',
+    'exposed-operator': 'Scolta index: promoted: exposed operators and grouped filters are not supported.',
+    'result-summary': 'The result summary is rendered on the server',
+  };
+  for (const [feature, text] of Object.entries(messages)) {
     execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php',
       'drush', 'php:script', 'scripts/unsupported-view.php', feature]);
     await page.goto('/admin/structure/views/view/scolta_unsupported');
     await page.getByRole('button', { name: 'Save' }).click();
     const message = page.locator('[data-drupal-messages]').first();
-    await expect(message).toContainText('Display "Default"');
+    await expect(message).toContainText(`Display "Default": ${text}`);
     await message.screenshot({ path: `docs/screenshots/error-${feature}.png` });
   }
   execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php',

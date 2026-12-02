@@ -3,7 +3,7 @@
  * Renders a Scolta listing into the container the view printed.
  */
 
-import { run } from './listing.js';
+import { formatDate, pageCount, run } from './listing.js';
 
 const { Drupal, drupalSettings, once } = window;
 
@@ -27,10 +27,8 @@ function renderValue(row, field) {
       image.loading = 'lazy';
       return image;
     }
-    case 'date': {
-      const date = /^\d+$/.test(value) ? new Date(value * 1000) : new Date(value);
-      return document.createTextNode(date.toLocaleDateString());
-    }
+    case 'date':
+      return document.createTextNode(formatDate(value));
     default:
       return document.createTextNode(value);
   }
@@ -71,7 +69,9 @@ function pagerItem(label, page, current) {
     item.classList.add('is-active');
     link.setAttribute('aria-current', 'page');
   }
-  link.href = `?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(window.location.search)), page })}`;
+  const query = new URLSearchParams(window.location.search);
+  query.set('page', page);
+  link.href = `?${query}`;
   item.append(link);
   return item;
 }
@@ -116,6 +116,9 @@ class Listing {
       sort: spec.sort,
       page: spec.pager.page,
     };
+    // Bumped by every render; a render that finishes after a newer one
+    // started is dropped.
+    this.generation = 0;
     this.rows = document.createElement('div');
     this.container.append(this.rows);
     this.empty = container.querySelector('[data-scolta-views-empty]');
@@ -184,13 +187,23 @@ class Listing {
 
   async render(append = false) {
     const { itemsPerPage, offset, type } = this.spec.pager;
+    const { page } = this.state;
+    this.generation += 1;
+    const generation = this.generation;
     this.container.setAttribute('aria-busy', 'true');
-    const { total, rows } = await run(
-      this.spec.index,
-      this.state,
-      offset + this.state.page * itemsPerPage,
-      itemsPerPage || Infinity,
-    );
+    let result;
+    try {
+      result = await run(this.spec.index, this.state, offset + page * itemsPerPage, itemsPerPage);
+    } catch (error) {
+      if (generation === this.generation) {
+        this.container.setAttribute('aria-busy', 'false');
+      }
+      throw error;
+    }
+    if (generation !== this.generation) {
+      return;
+    }
+    const { total, rows } = result;
     const elements = rows.map((row) => renderRow(row, this.spec.fields));
     if (append) {
       this.rows.append(...elements);
@@ -199,18 +212,19 @@ class Listing {
     }
     this.empty.hidden = total > 0;
     this.container.querySelector('.pager')?.remove();
-    const pages = Math.ceil((total - offset) / itemsPerPage);
-    if (type === 'scolta_load_more' && this.state.page < pages - 1) {
+    const pages = pageCount(total, this.spec.pager);
+    if (type === 'scolta_load_more' && page < pages - 1) {
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'pager button';
       more.textContent = Drupal.t('Load more');
-      more.dataset.page = this.state.page + 1;
+      more.dataset.page = page + 1;
       this.container.append(more);
     } else if ((type === 'full' || type === 'mini') && pages > 1) {
-      this.container.append(renderPager(type, this.state.page, pages));
+      this.container.append(renderPager(type, page, pages));
     }
     this.container.setAttribute('aria-busy', 'false');
+    performance.mark('scolta-views:rendered');
   }
 }
 
