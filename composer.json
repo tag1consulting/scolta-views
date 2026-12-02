@@ -1,0 +1,13 @@
+{
+    "name": "tag1/scolta-views",
+    "description": "Scolta index as a client side Views backend.",
+    "type": "drupal-module",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.3",
+        "tag1/scolta-drupal": "^2.0@dev"
+    },
+    "extra": {
+        "installer-name": "scolta_views"
+    }
+}

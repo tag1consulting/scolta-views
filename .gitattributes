@@ -1,0 +1,10 @@
+# Not part of the module: kept out of Composer copies and archives.
+/.github export-ignore
+/demo export-ignore
+/docs export-ignore
+/node_modules export-ignore
+/tests/js export-ignore
+/tests/e2e export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/playwright.config.js export-ignore
