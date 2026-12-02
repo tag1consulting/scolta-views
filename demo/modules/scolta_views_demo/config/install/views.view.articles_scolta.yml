@@ -148,7 +148,7 @@ display:
         filter_groups: false
         sorts: false
       pager:
-        type: some
+        type: scolta_load_more
         options:
           items_per_page: 5
           offset: 0
