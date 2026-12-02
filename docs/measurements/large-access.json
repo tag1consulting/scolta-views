@@ -1,0 +1,31 @@
+{
+ "nids": {
+  "unpublished": "100003",
+  "restricted": "100004"
+ },
+ "anonymousNodePage": {
+  "unpublished": 403,
+  "restricted": 403
+ },
+ "firstRowForAnonymous": {
+  "sql": "Freshness probe 1796250248933",
+  "scolta": "Restricted probe"
+ },
+ "newestThreeInIndex": [
+  {
+   "url": "/node/100004",
+   "title": "Restricted probe",
+   "words": 11
+  },
+  {
+   "url": "/node/100002",
+   "title": "Freshness probe 1796250248933",
+   "words": 17
+  },
+  {
+   "url": "/node/100001",
+   "title": "Freshness probe 1796249871285",
+   "words": 17
+  }
+ ]
+}
