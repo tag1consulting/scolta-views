@@ -1,0 +1,10 @@
+{
+ "nids": {"unpublished": "5001", "restricted": "5002"},
+ "anonymousNodePage": {"unpublished": 403, "restricted": 403},
+ "firstRowForAnonymous": {"sql": "By a then", "scolta": "Restricted probe"},
+ "newestThreeInIndex": [
+  {"url": "/node/5002", "title": "Restricted probe", "words": 11},
+  {"url": "/node/3144", "title": "By a then", "words": 297},
+  {"url": "/node/3639", "title": "Like time have there to", "words": 158}
+ ]
+}

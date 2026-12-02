@@ -1,0 +1,682 @@
+[
+ {
+  "listing": "two tags together, newest first",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 381,
+   "bytes": 440497,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 120,
+   "bytes": 131007,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 329,
+   "load": 373,
+   "bytes": 327869,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 99,
+   "load": 133,
+   "bytes": 154844,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, newest first",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2014,
+   "bytes": 440497,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 394,
+   "bytes": 131007,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, newest first",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 595,
+   "bytes": 327869,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 320,
+   "bytes": 154844,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, title A to Z",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 99,
+   "bytes": 440701,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 97,
+   "bytes": 131002,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 85,
+   "load": 120,
+   "bytes": 328035,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 80,
+   "load": 115,
+   "bytes": 155010,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, title A to Z",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2013,
+   "bytes": 440702,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 392,
+   "bytes": 131002,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, title A to Z",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 581,
+   "bytes": 328035,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 320,
+   "bytes": 155010,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, newest first",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 95,
+   "bytes": 439065,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 95,
+   "bytes": 130958,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 85,
+   "load": 121,
+   "bytes": 327546,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 75,
+   "load": 111,
+   "bytes": 154521,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, newest first",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2011,
+   "bytes": 439065,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 399,
+   "bytes": 130958,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, newest first",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 598,
+   "bytes": 327546,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 321,
+   "bytes": 154521,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, title A to Z",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 96,
+   "bytes": 439672,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 97,
+   "bytes": 130952,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 82,
+   "load": 116,
+   "bytes": 327473,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 84,
+   "load": 120,
+   "bytes": 154448,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, title A to Z",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2001,
+   "bytes": 439672,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 397,
+   "bytes": 130952,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, title A to Z",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 589,
+   "bytes": 327473,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 321,
+   "bytes": 154448,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, newest first",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 96,
+   "bytes": 414974,
+   "requests": 13,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 93,
+   "bytes": 130956,
+   "requests": 13,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 60,
+   "load": 92,
+   "bytes": 307602,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 60,
+   "load": 91,
+   "bytes": 134577,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, newest first",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 1503,
+   "bytes": 414974,
+   "requests": 13,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 390,
+   "bytes": 130956,
+   "requests": 13,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, newest first",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 569,
+   "bytes": 307602,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 296,
+   "bytes": 134577,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, title A to Z",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 98,
+   "bytes": 414968,
+   "requests": 13,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 94,
+   "bytes": 130950,
+   "requests": 13,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 67,
+   "load": 102,
+   "bytes": 307599,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 68,
+   "load": 103,
+   "bytes": 134574,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, title A to Z",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 1508,
+   "bytes": 414968,
+   "requests": 13,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 398,
+   "bytes": 130950,
+   "requests": 13,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, title A to Z",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 563,
+   "bytes": 307599,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 301,
+   "bytes": 134574,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, newest first",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 97,
+   "bytes": 438703,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 97,
+   "bytes": 130848,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 82,
+   "load": 119,
+   "bytes": 328355,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 80,
+   "load": 116,
+   "bytes": 155330,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, newest first",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2014,
+   "bytes": 438703,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 398,
+   "bytes": 130848,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, newest first",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 585,
+   "bytes": 328355,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 319,
+   "bytes": 155330,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, title A to Z",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 99,
+   "bytes": 438303,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 98,
+   "bytes": 130842,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 97,
+   "load": 133,
+   "bytes": 328277,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 85,
+   "load": 122,
+   "bytes": 155252,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, title A to Z",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2007,
+   "bytes": 438303,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 403,
+   "bytes": 130842,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, title A to Z",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 587,
+   "bytes": 328277,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 319,
+   "bytes": 155252,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, newest first",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 103,
+   "bytes": 438603,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 98,
+   "bytes": 130833,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 79,
+   "load": 116,
+   "bytes": 327084,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 83,
+   "load": 119,
+   "bytes": 154059,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, newest first",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2012,
+   "bytes": 438603,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 401,
+   "bytes": 130833,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, newest first",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 568,
+   "bytes": 327084,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 315,
+   "bytes": 154059,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, title A to Z",
+  "network": "unthrottled",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 119,
+   "bytes": 439249,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 129,
+   "bytes": 130827,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 85,
+   "load": 130,
+   "bytes": 326910,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 91,
+   "load": 134,
+   "bytes": 153885,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, title A to Z",
+  "network": "4G",
+  "view": "scolta",
+  "cold": {
+   "firstRow": 2007,
+   "bytes": 439249,
+   "requests": 32,
+   "pfIndex": 0
+  },
+  "warm": {
+   "firstRow": 400,
+   "bytes": 130827,
+   "requests": 32,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, title A to Z",
+  "network": "4G",
+  "view": "sql",
+  "cold": {
+   "server": 170,
+   "load": 576,
+   "bytes": 326910,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 170,
+   "load": 322,
+   "bytes": 153885,
+   "pfIndex": 0
+  }
+ }
+]
