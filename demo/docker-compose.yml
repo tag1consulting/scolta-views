@@ -51,7 +51,8 @@ services:
   web:
     image: nginx:1.27-alpine
     ports:
-      - "${PORT:-8080}:80"
+      # Loopback only: the demo has a known admin password.
+      - "127.0.0.1:${PORT:-8080}:80"
     volumes:
       - ..:/repo:ro
       - files:/repo/demo/web/sites/default/files:ro
