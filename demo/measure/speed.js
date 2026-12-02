@@ -2,9 +2,11 @@
  * @file
  * Times the same listings through both views: node demo/measure/speed.js.
  *
- * For the Scolta view: time to the first row, and the bytes and requests
- * before it. For the SQL view: time to first byte, which is the server's
- * time, and the time to the load event. Each cold (empty HTTP cache) and warm
+ * For the Scolta view: time to the end of the first render, and the bytes
+ * transferred and the requests (HTTP cache hits included) before it. For the
+ * SQL view: time to first byte, which unthrottled against the local demo is
+ * close to the server's time and on 4G includes the emulated latency, and
+ * the time to the load event. Each cold (empty HTTP cache) and warm
  * (same URL again), unthrottled and on 4G (9 Mbps down, 170 ms latency).
  * Each request carries a unique query string, which Drupal's page caches key
  * on, and the Views caches are off while this runs, so every SQL view request
@@ -12,13 +14,12 @@
  * 4x CPU slowdown.
  */
 
-import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { drush } from './drush.js';
 
 const base = process.env.BASE_URL ?? 'http://localhost:8080';
 const cpu = process.argv.includes('--cpu');
-const drush = (...args) => execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php', 'drush', ...args]).toString().trim();
 const rows = (sql) => drush('sql:query', sql).split('\n').map((line) => line.split('\t'));
 
 const [[popular, popularTid], [second, secondTid]] = rows("SELECT d.name, d.tid FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*) DESC, d.tid LIMIT 2");
@@ -69,9 +70,11 @@ async function measure(context, url, network, scolta) {
   await page.goto(`${url}&request=${request}`, { waitUntil: scolta ? 'commit' : 'load' });
   let result;
   if (scolta) {
-    await page.waitForSelector('[data-scolta-views] .views-row, [data-scolta-views] [data-scolta-views-empty]:not([hidden])', { timeout: 600000 });
+    // The listing marks the end of each render; the mark, not the moment
+    // Playwright notices the rows, is the cutoff.
+    await page.waitForFunction(() => performance.getEntriesByName('scolta-views:rendered').length, null, { timeout: 600000 });
     result = await page.evaluate(() => {
-      const firstRow = performance.now();
+      const firstRow = performance.getEntriesByName('scolta-views:rendered')[0].startTime;
       const entries = [performance.getEntriesByType('navigation')[0], ...performance.getEntriesByType('resource')]
         .filter((entry) => entry.responseEnd <= firstRow);
       const index = entries.filter((entry) => entry.name.includes('/scolta-pagefind/'));

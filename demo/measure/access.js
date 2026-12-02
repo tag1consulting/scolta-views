@@ -6,11 +6,10 @@
  * and served as public files. node demo/measure/access.js
  */
 
-import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
+import { drush } from './drush.js';
 
 const base = process.env.BASE_URL ?? 'http://localhost:8080';
-const drush = (...args) => execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php', 'drush', ...args]).toString().trim();
 
 const nids = JSON.parse(drush('php:script', 'measure/access.php').split('\n').at(-1));
 drush('scolta:build');
