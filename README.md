@@ -3,8 +3,9 @@
 A Drupal module that lets a site builder pick a [Scolta](https://github.com/tag1consulting/scolta-drupal)
 index as the base of a View. The view's filters, sort and pager run in the
 visitor's browser against the static files Scolta already publishes; the
-server renders an empty container and the listing spec, and never queries
-the index.
+server renders an empty container and the listing spec, and never runs a
+listing. The one index file it reads is the facet file's header line, once
+per request, for the options of exposed filters.
 
 This is an experiment, kept in its own repository so it can be measured. If
 it holds up, the parts that belong in Scolta go upstream through review. It
@@ -30,7 +31,7 @@ port; the default is 8080. Log in as admin / admin.
 - `/`: "Latest promoted in Astronomy", built both ways; the Scolta block
   has a load more button.
 - `/scolta-views-compare`: runs ten fixed listings through both views and
-  compares the node IDs row for row. `?random=50&seed=7` adds 50 random ones.
+  compares the node IDs row for row. `?random=50&seed=7` adds 50 random ones (200 at most).
 
 The articles have 0 to 6 tags from 2,000 (rank r is chosen in proportion to
 1/r), one of 40 categories, about 10% promoted, and a created time on one of
@@ -124,7 +125,7 @@ The Views UI: [the base table](docs/screenshots/views-ui-add.png),
 ## Limitations
 
 Measured with `demo/measure/` on the two demo profiles, 5,000 and 100,000
-articles, on an Apple laptop running Docker Desktop, with Chromium driven by
+articles, on a Mac Studio (Mac15,14) running Docker Desktop, with Chromium driven by
 Playwright. The raw numbers are in `docs/measurements/`. "4G" is Chrome's
 network emulation at 9 Mbps both ways and 170 ms latency. Times are in
 milliseconds unless they say otherwise.
@@ -133,42 +134,45 @@ milliseconds unless they say otherwise.
 
 Ten listings each way: two tags together, the most used tag, the least used
 tag, page 200 and no filter, each newest first and by title. For the Scolta
-view the time is to the first row on screen; for the SQL view, the time to
-first byte (the server's time, query and render) and to the load event,
+view the time is to the end of its first render, a performance mark the
+listing sets; for the SQL view, the time to first byte, measured
+unthrottled against the local demo so that it is close to the server's
+time (query and render), and the time to the load event,
 when its rows are already on screen. Cold is an empty HTTP cache; warm is
 the same URL again. Every request has its own query string, and the Views
 caches are off for the run, so the SQL view runs its query every time.
 
 At 100,000 articles:
 
-| | Scolta, unthrottled | Scolta, 4G | SQL server | SQL page, unthrottled | SQL page, 4G |
+| | Scolta, unthrottled | Scolta, 4G | SQL first byte | SQL page, unthrottled | SQL page, 4G |
 | --- | --- | --- | --- | --- | --- |
-| cold | 177–435 | 3,002–3,028 | 65–356 | 98–399 | 559–642 |
-| warm | 175–274 | 395–936 | | 99–328 | 302–409 |
+| cold | 125–376 | 2,614–2,993 | 64–334 | 98–383 | 566–620 |
+| warm | 124–148 | 376–389 | | 95–241 | 305–332 |
 
 Cold, the Scolta view moves 2.24 MB in 32 requests before its first row, of
 which 1.90 MB is the index: the facet file (1.15 MB), the sorts file (0.73
 MB) and one fragment per row on screen (20). The other 0.34 MB is the page,
 its CSS and JavaScript, the same as the SQL page. On 4G that is three
-seconds for every listing alike, because almost all of it is the two files
-every listing needs; the SQL page takes 0.6 s. Warm, both files come from
-the HTTP cache and the Scolta view is within 0.1 s of the SQL view in nine
-listings of ten.
+seconds for every listing alike (2.6 s for the least used tag, which shows
+8 rows), because almost all of it is the two files every listing needs;
+the SQL page takes 0.6 s. Warm, both files come from the HTTP cache and
+the Scolta view is within 0.1 s of the SQL page.
 
 At 5,000 articles:
 
-| | Scolta, unthrottled | Scolta, 4G | SQL server | SQL page, unthrottled | SQL page, 4G |
+| | Scolta, unthrottled | Scolta, 4G | SQL first byte | SQL page, unthrottled | SQL page, 4G |
 | --- | --- | --- | --- | --- | --- |
-| cold | 96–369 | 1,496–2,013 | 63–311 | 96–355 | 565–599 |
-| warm | 94–114 | 388–408 | | 96–127 | 296–323 |
+| cold | 76–453 | 1,073–1,678 | 62–298 | 94–343 | 562–600 |
+| warm | 75–99 | 307–319 | | 92–135 | 298–323 |
 
 There the facet and sorts files are 72 KB and 23 KB, the whole cold load
-is 441 KB, and the cold 4G first row still takes 2.0 s against 0.6 s for
-the SQL page. At this size the cost is round trips, not bytes: the page,
-then the module script and the listing script it imports, with the index
-files preloaded beside them, then the fragments, which the demo's plain
-HTTP/1.1 fetches six at a time. The least used tag, with one row, takes 1.5 s. HTTP/2 and
-fragments bundled per listing page would take most of that away.
+is 442 KB, and the cold 4G first row still takes 1.6 s against 0.6 s for
+the SQL page; warm, the two are level. At this size the cost is round
+trips, not bytes: the page, then the module script and the listing script
+it imports, with the index files preloaded beside them, then the
+fragments, which the demo's plain HTTP/1.1 fetches six at a time. The
+least used tag, with one row, takes 1.1 s. HTTP/2 and fragments bundled
+per listing page would take most of that away.
 
 Not one request for a `.pf_index` file was made in any of the 80
 measured loads per profile, nor in the Playwright run that pages to the end
@@ -182,30 +186,34 @@ only what it filters and sorts by.
 
 ### 2. Device cost
 
-At 100,000 articles with the CPU slowed four times: the first row comes at
-586–1,106 (SQL page load 222–542), the main thread is busy 495–700 against
-157–186, and the JavaScript heap holds 6.1–6.9 MB against 1.2 MB. Most of
+At 100,000 articles with the CPU slowed four times, cold: the first row
+comes at 456–958 (SQL page load 225–569), the main thread is busy 432–958
+against 161–436, medians 474 and 169, and the JavaScript heap holds 5.3–5.5
+MB against 1.2 MB. The last four listings of the run were high on both
+sides; the first six were within 432–487 and 161–170. Most of
 that is decoding: the facet file holds a fragment hash per article and a
 posting list per value, and the decoder builds all of them before it runs
 the listing. Warm loads still decode both files, so they cost the same main
-thread time.
+thread time. Within one document the decoded files and the listing's
+matching pages are kept, so paging does not decode or filter again;
+fragments are left to the HTTP cache, so memory does not grow with every
+row a visitor pages past.
 
 ### 3. Freshness
 
-A new article is first row of the SQL view as soon as it is saved: 0.94
-s at 5,000 and 1.06 s at 100,000, which is the time for the probe to
-reload the page.
+Timed from the save returning, with both views polled every half second.
+A new article is the first row of the SQL view on the first poll: 0.2–0.3
+s at 5,000 and 0.5–1.6 s at 100,000.
 
 On Scolta's default path, a save queues an incremental update that runs
 after a 300 second debounce, on the next cron run (every minute in the
-demo). The article reached the Scolta view after 306 s at 5,000
-and 367 s at 100,000. The update itself took 0.3 s at 5,000.
+demo). The article reached the Scolta view after 366 s at 5,000 and 483 s
+at 100,000.
 
-The fastest path is `drush scolta:build` right after the save: 6.3 s
-at 5,000 and 129 s at 100,000. Each build or update ends by
-invalidating the `scolta_search_index` cache tag, the module writes the
-sorts file then (0.17 s at 100,000), and the next page view picks up the new
-hash.
+The fastest path is `drush scolta:build`, started as the save returns: 5.1
+s at 5,000 and 121 s at 100,000. Each build or update ends by invalidating
+the `scolta_search_index` cache tag, the module writes the sorts file then
+(0.17 s at 100,000), and the next page view picks up the new hash.
 
 ### 4. Access and unpublished content
 
@@ -224,15 +232,22 @@ for anything confidential must not index that content.
 
 `/scolta-views-compare` compiles a listing through both views and compares
 the node IDs row for row: ten fixed listings, plus 50 random ones from a
-seed (random tags, any of or all of, a category, promoted, a sort field and
+seed (one or two random tags, any of or all of, a category, promoted, a sort field and
 direction, a page). All 60 matched at 5,000 with seeds 1 and 7, and all
-60 at 100,000 with seed 7 ([screenshot](docs/screenshots/compare-large.png)).
+60 at 100,000 with seed 7; seed 7 draws nine listings of two tags, any of,
+and seed 1 three.
 
 Rows tie often: created times fall on three times of the day. Ties follow
 the index's page order, reversed when descending, as pf_meta orders them.
 The demo's SQL view matches that with a secondary sort on the node ID that
 follows the first sort's direction; a site whose SQL views break ties
-differently sees a different order among equal rows.
+differently sees a different order among equal rows. On the SQL side an
+"any of" tag filter joins the tags once per match, so without "Distinct"
+an article with two of the tags is listed and counted twice; the
+comparison page turns Distinct on for those listings. The demo view's own
+tags filter is "all of" and leaves it off: on every listing, Distinct took
+the SQL view's first byte at 100,000 articles from about 0.2 s to 1.3–1.5 s
+for the unfiltered title sort (`docs/measurements/large-speed-sql-distinct.json`).
 
 ### 6. Rendering, SEO and no JavaScript
 
@@ -259,7 +274,7 @@ Views UI, and from `ViewExecutable::validate()`:
 | Use AJAX | Use AJAX must be off. The listing already runs in the browser. |
 | Any format but Scolta listing | Use the "Scolta listing" format. Other formats render rows on the server, and the server has none. |
 | Rendered entity rows | Show fields. A view mode needs the rendered entity, and the browser only has the indexed fragment. |
-| Display all items | Use a pager or a fixed number of items. Every row on screen loads its own fragment file, so listing all items does not scale. |
+| Display all items, or a pager of 0 items | Use a pager or a fixed number of items. Every row on screen loads its own fragment file, so listing all items does not scale. |
 | Filter groups combined with OR | Filters can only be combined with AND. Use the "Is one of" operator for alternatives within one dimension. |
 | Two sorts that both apply | Only one sort can apply at a time. Ties keep index order. Remove the other sorts, or expose them all so the visitor picks one. |
 | A field, filter, sort or contextual filter not from the index (here Global: Custom text, and Global: Null) | Global: Custom text is not in the Scolta index, so the browser cannot apply it. |
@@ -275,9 +290,9 @@ of a save, so a view with several gets them one at a time.
 | | 5,000 | 100,000 |
 | --- | --- | --- |
 | `demo/up.sh` from a fresh clone, Docker layer cache warm | 71 s | |
-| `demo/up.sh` again | 56 s | |
+| `demo/up.sh` again | 56 s | 696 s |
 | Generating the articles | 11 s | 4 min |
-| Full index build | 21 s | 127 s, 458 s with no token cache |
+| Full index build | 21 s | 459 s from empty, about 130 s over an existing index |
 | Writing the sorts file | 0.008 s | 0.17 s |
 | Facet file | 72 KB | 1.15 MB |
 | Sorts file | 23 KB | 0.73 MB |
