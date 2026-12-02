@@ -2,8 +2,8 @@
  * @file
  * Runs a listing against Scolta's facet file and the module's sorts file.
  *
- * Nothing here touches the DOM, so the decoding and ordering are tested
- * under Node.
+ * Nothing here touches the DOM, so the decoding, ordering, paging and value
+ * formatting are tested under Node.
  */
 
 const text = new TextDecoder();
@@ -176,30 +176,49 @@ export function* order(pageCount, sorts, sort) {
 }
 
 /**
- * Runs a listing.
+ * Every page that passes the filters, in listing order.
  *
- * @return {{total: number, pages: number[]}}
- *   The number of matching pages, and the pages from offset to offset plus
- *   limit, in order.
+ * @return {Uint32Array}
+ *   The matching pages.
  */
-export function list(facets, sorts, { filters, sort }, offset, limit) {
+export function ordered(facets, sorts, { filters, sort }) {
   const matched = match(facets, filters);
-  const total = matched.reduce((sum, hit) => sum + hit, 0);
-  const pages = [];
-  let skipped = 0;
+  const pages = new Uint32Array(matched.reduce((sum, hit) => sum + hit, 0));
+  let i = 0;
   for (const page of order(facets.pageCount, sorts, sort)) {
-    if (pages.length === limit) {
-      break;
-    }
     if (matched[page]) {
-      if (skipped < offset) {
-        skipped += 1;
-      } else {
-        pages.push(page);
-      }
+      pages[i] = page;
+      i += 1;
     }
   }
-  return { total, pages };
+  return pages;
+}
+
+/**
+ * The number of pager pages, as Views counts them.
+ *
+ * @param {number} total
+ *   The number of matching rows.
+ * @param {{itemsPerPage: number, offset: number, totalPages: number}} pager
+ *   The pager spec; totalPages 0 means no limit.
+ */
+export function pageCount(total, { itemsPerPage, offset, totalPages }) {
+  const pages = Math.ceil(Math.max(total - offset, 0) / itemsPerPage);
+  return totalPages ? Math.min(pages, totalPages) : pages;
+}
+
+/**
+ * Formats a date value for the visitor's locale.
+ *
+ * A Unix timestamp is an instant, shown in the visitor's time zone. A
+ * Y-m-d date is a calendar day, which JavaScript parses as UTC midnight, so
+ * it is shown in UTC to keep the day.
+ */
+export function formatDate(value) {
+  if (/^\d+$/.test(value)) {
+    return new Date(value * 1000).toLocaleDateString();
+  }
+  return new Date(value).toLocaleDateString(undefined, /^\d{4}-\d\d-\d\d$/.test(value) ? { timeZone: 'UTC' } : {});
 }
 
 async function gunzip(url) {
@@ -211,12 +230,22 @@ async function gunzip(url) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-// Every file name carries a content hash, so a decoded file never goes stale.
+// The index files are decoded once per document. Each name carries a content
+// hash, so a decoded file never goes stale; a failed fetch is forgotten, so
+// the next run tries again.
 const files = new Map();
 
 function load(url, decode) {
   if (!files.has(url)) {
-    files.set(url, gunzip(url).then(decode));
+    files.set(
+      url,
+      gunzip(url)
+        .then(decode)
+        .catch((error) => {
+          files.delete(url);
+          throw error;
+        }),
+    );
   }
   return files.get(url);
 }
@@ -225,10 +254,16 @@ function decodeFragment(bytes) {
   return JSON.parse(text.decode(bytes).slice('pagefind_dcd'.length));
 }
 
+// The last listing's matching pages, so paging through it does not filter
+// and sort the whole index again.
+let last = { key: null, pages: null };
+
 /**
  * Runs a listing against the published index and loads the rows' fragments.
  *
  * The facet file always loads; the sorts file only when a sort applies.
+ * Fragments are left to the HTTP cache rather than kept decoded, so memory
+ * does not grow with every row a visitor pages past.
  *
  * @return {Promise<{total: number, rows: Object[]}>}
  *   The number of matching pages and the fragments of the requested rows.
@@ -240,11 +275,14 @@ export async function run(index, query, offset, limit) {
       ? load(`${index.url}scolta-views.${index.hash}.sorts`, decodeSorts)
       : {},
   ]);
-  const { total, pages } = list(facets, sorts, query, offset, limit);
+  const key = JSON.stringify([index.hash, query.filters, query.sort]);
+  if (last.key !== key) {
+    last = { key, pages: ordered(facets, sorts, query) };
+  }
   const rows = await Promise.all(
-    pages.map((page) =>
-      load(`${index.url}fragment/${facets.ids[page]}.pf_fragment`, decodeFragment),
+    [...last.pages.subarray(offset, offset + limit)].map((page) =>
+      gunzip(`${index.url}fragment/${facets.ids[page]}.pf_fragment`).then(decodeFragment),
     ),
   );
-  return { total, rows };
+  return { total: last.pages.length, rows };
 }

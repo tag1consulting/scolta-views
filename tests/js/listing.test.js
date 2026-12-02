@@ -1,10 +1,11 @@
-import { decodeFacets, decodeSorts, list } from '../../js/listing.js';
+import { gzipSync } from 'node:zlib';
+import { jest } from '@jest/globals';
+import { decodeFacets, decodeSorts, formatDate, ordered, pageCount, run } from '../../js/listing.js';
 import { facetFile, facets as facetBytes, sorts as sortsBytes, sortsFile } from './fixtures.js';
 
 const facets = decodeFacets(facetBytes);
 const sorts = decodeSorts(sortsBytes);
-const pages = (filters, sort = null, offset = 0, limit = 100) =>
-  list(facets, sorts, { filters, sort }, offset, limit).pages;
+const pages = (filters, sort = null) => [...ordered(facets, sorts, { filters, sort })];
 
 describe('decoding', () => {
   test('delta varint and bitmap postings decode to the same page lists', () => {
@@ -51,15 +52,39 @@ describe('order', () => {
 
   test('pages without a value follow the others in the sort direction', () => {
     const noTitle = decodeSorts(sortsFile({ title: [4, 2] }));
-    const sorted = (order) => list(facets, noTitle, { filters: [], sort: { field: 'title', order } }, 0, 10).pages;
+    const sorted = (order) => [...ordered(facets, noTitle, { filters: [], sort: { field: 'title', order } })];
     expect(sorted('asc')).toEqual([4, 2, 0, 1, 3, 6, 7]);
     expect(sorted('desc')).toEqual([2, 4, 7, 6, 3, 1, 0]);
   });
 });
 
-test('a page of results carries the exact total', () => {
-  const sort = { field: 'title', order: 'asc' };
-  const filters = [{ dimension: 'tags', operator: 'or', values: ['green'] }];
-  expect(list(facets, sorts, { filters, sort }, 1, 2)).toEqual({ total: 5, pages: [6, 4] });
-  expect(list(facets, sorts, { filters, sort }, 4, 2)).toEqual({ total: 5, pages: [0] });
+test.each([
+  ['a partial last page counts as a page', 21, { itemsPerPage: 10, offset: 0, totalPages: 0 }, 3],
+  ['the offset rows are not paged', 21, { itemsPerPage: 10, offset: 1, totalPages: 0 }, 2],
+  ['the pager\'s page limit caps the count', 30, { itemsPerPage: 10, offset: 0, totalPages: 2 }, 2],
+  ['a limit above the count changes nothing', 5, { itemsPerPage: 10, offset: 0, totalPages: 2 }, 1],
+  ['an offset past every row leaves no pages', 3, { itemsPerPage: 10, offset: 5, totalPages: 0 }, 0],
+])('page count: %s', (_, total, pager, expected) => {
+  expect(pageCount(total, pager)).toBe(expected);
+});
+
+// The test script runs in America/Los_Angeles, west of UTC.
+describe('dates', () => {
+  test.each([
+    ['a Y-m-d date keeps its calendar day west of UTC', '2024-03-01', new Date(2024, 2, 1)],
+    ['a timestamp is shown in the visitor\'s zone', String(Date.UTC(2024, 2, 1, 3) / 1000), new Date(2024, 1, 29)],
+  ])('%s', (_, value, day) => {
+    expect(formatDate(value)).toBe(day.toLocaleDateString());
+  });
+});
+
+test('a failed fetch is retried by the next run', async () => {
+  const index = { url: '/files/', hash: 'en_test' };
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(new Response(gzipSync(facetBytes)));
+  const query = { filters: [{ dimension: 'tags', operator: 'or', values: ['red'] }], sort: null };
+  await expect(run(index, query, 0, 0)).rejects.toThrow('503');
+  await expect(run(index, query, 0, 0)).resolves.toEqual({ total: 4, rows: [] });
+  expect(global.fetch).toHaveBeenCalledTimes(2);
 });
