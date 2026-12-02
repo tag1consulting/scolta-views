@@ -13,6 +13,8 @@ export UID
 GID=$(id -g)
 export GID
 
+# Made here, or Docker makes the volume's mount point owned by root.
+mkdir -p web/sites/default/files
 docker compose up -d --build --wait
 php() { docker compose exec -T php "$@"; }
 
