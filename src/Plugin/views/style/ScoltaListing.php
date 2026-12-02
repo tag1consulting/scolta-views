@@ -49,7 +49,8 @@ class ScoltaListing extends StylePluginBase {
     $build['#cache']['tags'] = ['scolta_search_index'];
     // Views skips the query build on invalid exposed input; the form shows
     // the error, and there is no listing to run.
-    if (!$this->view->query->spec) {
+    $spec = $this->view->query->spec;
+    if (!$spec) {
       return $build;
     }
     $hash = $this->index->ensureSortsFile();
@@ -58,7 +59,6 @@ class ScoltaListing extends StylePluginBase {
       return $build;
     }
     $id = $this->view->dom_id;
-    $spec = $this->view->query->spec;
     // Fetched alongside the scripts rather than after them, which saves two
     // round trips before the first row.
     $files = $spec['sort'] ? ["scolta.$hash.facets", "scolta-views.$hash.sorts"] : ["scolta.$hash.facets"];
