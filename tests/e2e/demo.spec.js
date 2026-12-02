@@ -41,6 +41,17 @@ test('the Scolta view lists the same rows as the SQL view', async ({ page }) => 
   await shot(page, 'articles-scolta-filtered');
 });
 
+test('the front page block matches its SQL twin and loads more in place', async ({ page }) => {
+  await page.goto('/');
+  const titles = (block) => page.locator(`#block-olivero-latest-promoted-${block} .views-field-title a`);
+  await expect(titles('scolta')).toHaveCount(5);
+  expect(await titles('scolta').allInnerTexts()).toEqual(await titles('sql').allInnerTexts());
+  await shot(page, 'front-page', { fullPage: true });
+  await page.locator('#block-olivero-latest-promoted-scolta').getByRole('button', { name: 'Load more' }).click();
+  await expect(titles('scolta')).toHaveCount(10);
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test('a cold listing never requests the word index', async ({ page }) => {
   const requests = [];
   page.on('requestfinished', async (request) => {
