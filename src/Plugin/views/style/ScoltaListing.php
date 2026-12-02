@@ -47,20 +47,34 @@ class ScoltaListing extends StylePluginBase {
    */
   public function render() {
     $build['#cache']['tags'] = ['scolta_search_index'];
+    // Views skips the query build on invalid exposed input; the form shows
+    // the error, and there is no listing to run.
+    if (!$this->view->query->spec) {
+      return $build;
+    }
     $hash = $this->index->ensureSortsFile();
     if ($hash === NULL) {
       $build['#markup'] = $this->t('The Scolta index has not been built yet.');
       return $build;
     }
     $id = $this->view->dom_id;
+    $spec = $this->view->query->spec;
+    // Fetched alongside the scripts rather than after them, which saves two
+    // round trips before the first row.
+    $files = $spec['sort'] ? ["scolta.$hash.facets", "scolta-views.$hash.sorts"] : ["scolta.$hash.facets"];
+    $preload = fn($file) => [
+      ['rel' => 'preload', 'href' => $this->index->url() . $file, 'as' => 'fetch', 'crossorigin' => 'anonymous'],
+      FALSE,
+    ];
     return $build + [
       '#type' => 'container',
       '#attributes' => ['data-scolta-views' => $id],
       '#attached' => [
+        'html_head_link' => array_map($preload, $files),
         'library' => ['scolta_views/listing'],
         'drupalSettings' => [
           'scoltaViews' => [
-            $id => $this->view->query->spec + [
+            $id => $spec + [
               'index' => ['url' => $this->index->url(), 'hash' => $hash],
             ],
           ],
