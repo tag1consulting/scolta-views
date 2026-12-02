@@ -224,7 +224,7 @@ class ScoltaViewTest extends KernelTestBase {
         ['fields' => static::handler('nothing', 'custom', [], 'views')],
         'Global: Custom text is not in the Scolta index, so the browser cannot apply it.',
       ],
-      'a contextual filter on an unmapped field' => [
+      'a contextual filter not in the index' => [
         ['arguments' => static::handler('null', 'null', [], 'views')],
         'Global: Null is not in the Scolta index, so the browser cannot apply it.',
       ],
