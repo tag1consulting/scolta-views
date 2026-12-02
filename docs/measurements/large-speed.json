@@ -4,16 +4,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 435,
-   "bytes": 2242738,
+   "firstRow": 376,
+   "bytes": 2244546,
    "requests": 32,
    "indexBytes": 1901345,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 197,
-   "bytes": 153510,
+   "firstRow": 148,
+   "bytes": 153525,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -25,14 +25,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 356,
-   "load": 399,
+   "server": 334,
+   "load": 383,
    "bytes": 327932,
    "pfIndex": 0
   },
   "warm": {
-   "server": 155,
-   "load": 200,
+   "server": 133,
+   "load": 170,
    "bytes": 154907,
    "pfIndex": 0
   }
@@ -42,16 +42,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3010,
-   "bytes": 2242738,
+   "firstRow": 2978,
+   "bytes": 2244546,
    "requests": 32,
    "indexBytes": 1901345,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 398,
-   "bytes": 153510,
+   "firstRow": 376,
+   "bytes": 153525,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -64,13 +64,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 559,
+   "load": 570,
    "bytes": 327932,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 313,
+   "load": 320,
    "bytes": 154907,
    "pfIndex": 0
   }
@@ -80,16 +80,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 186,
-   "bytes": 2243609,
+   "firstRow": 128,
+   "bytes": 2245417,
    "requests": 32,
    "indexBytes": 1902222,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 195,
-   "bytes": 153505,
+   "firstRow": 134,
+   "bytes": 153520,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -101,14 +101,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 123,
-   "load": 161,
+   "server": 112,
+   "load": 147,
    "bytes": 328118,
    "pfIndex": 0
   },
   "warm": {
-   "server": 116,
-   "load": 151,
+   "server": 114,
+   "load": 150,
    "bytes": 155093,
    "pfIndex": 0
   }
@@ -118,16 +118,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3002,
-   "bytes": 2243610,
+   "firstRow": 2993,
+   "bytes": 2245418,
    "requests": 32,
    "indexBytes": 1902222,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 396,
-   "bytes": 153505,
+   "firstRow": 384,
+   "bytes": 153520,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -140,13 +140,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 598,
+   "load": 567,
    "bytes": 328118,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 320,
+   "load": 319,
    "bytes": 155093,
    "pfIndex": 0
   }
@@ -156,16 +156,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 185,
-   "bytes": 2243482,
+   "firstRow": 128,
+   "bytes": 2245290,
    "requests": 32,
    "indexBytes": 1902138,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 185,
-   "bytes": 153461,
+   "firstRow": 126,
+   "bytes": 153476,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -177,14 +177,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 93,
-   "load": 127,
+   "server": 98,
+   "load": 133,
    "bytes": 327824,
    "pfIndex": 0
   },
   "warm": {
-   "server": 92,
-   "load": 125,
+   "server": 119,
+   "load": 153,
    "bytes": 154799,
    "pfIndex": 0
   }
@@ -194,16 +194,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3012,
-   "bytes": 2243482,
+   "firstRow": 2965,
+   "bytes": 2245290,
    "requests": 32,
    "indexBytes": 1902138,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 406,
-   "bytes": 153461,
+   "firstRow": 387,
+   "bytes": 153476,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -216,13 +216,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 589,
+   "load": 571,
    "bytes": 327824,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 321,
+   "load": 315,
    "bytes": 154799,
    "pfIndex": 0
   }
@@ -232,16 +232,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 177,
-   "bytes": 2242429,
+   "firstRow": 132,
+   "bytes": 2244237,
    "requests": 32,
    "indexBytes": 1901091,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 175,
-   "bytes": 153455,
+   "firstRow": 131,
+   "bytes": 153470,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -253,14 +253,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 200,
-   "load": 244,
+   "server": 211,
+   "load": 256,
    "bytes": 327741,
    "pfIndex": 0
   },
   "warm": {
-   "server": 192,
-   "load": 235,
+   "server": 195,
+   "load": 241,
    "bytes": 154716,
    "pfIndex": 0
   }
@@ -270,16 +270,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3004,
-   "bytes": 2242429,
+   "firstRow": 2984,
+   "bytes": 2244237,
    "requests": 32,
    "indexBytes": 1901091,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 395,
-   "bytes": 153455,
+   "firstRow": 377,
+   "bytes": 153470,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -291,14 +291,14 @@
   "network": "4G",
   "view": "sql",
   "cold": {
-   "server": 195,
-   "load": 617,
+   "server": 197,
+   "load": 620,
    "bytes": 327741,
    "pfIndex": 0
   },
   "warm": {
-   "server": 192,
-   "load": 335,
+   "server": 189,
+   "load": 332,
    "bytes": 154716,
    "pfIndex": 0
   }
@@ -308,16 +308,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 191,
-   "bytes": 2227724,
+   "firstRow": 130,
+   "bytes": 2229532,
    "requests": 20,
    "indexBytes": 1886376,
    "indexRequests": 10,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 190,
-   "bytes": 153465,
+   "firstRow": 125,
+   "bytes": 153480,
    "requests": 20,
    "indexBytes": 0,
    "indexRequests": 10,
@@ -329,14 +329,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 65,
+   "server": 64,
    "load": 98,
    "bytes": 313208,
    "pfIndex": 0
   },
   "warm": {
    "server": 63,
-   "load": 99,
+   "load": 95,
    "bytes": 140183,
    "pfIndex": 0
   }
@@ -346,16 +346,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3019,
-   "bytes": 2227724,
+   "firstRow": 2614,
+   "bytes": 2229532,
    "requests": 20,
    "indexBytes": 1886376,
    "indexRequests": 10,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 408,
-   "bytes": 153465,
+   "firstRow": 377,
+   "bytes": 153480,
    "requests": 20,
    "indexBytes": 0,
    "indexRequests": 10,
@@ -368,13 +368,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 573,
+   "load": 569,
    "bytes": 313208,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 302,
+   "load": 305,
    "bytes": 140183,
    "pfIndex": 0
   }
@@ -384,16 +384,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 268,
-   "bytes": 2227718,
+   "firstRow": 125,
+   "bytes": 2229526,
    "requests": 20,
    "indexBytes": 1886376,
    "indexRequests": 10,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 201,
-   "bytes": 153459,
+   "firstRow": 124,
+   "bytes": 153474,
    "requests": 20,
    "indexBytes": 0,
    "indexRequests": 10,
@@ -406,13 +406,13 @@
   "view": "sql",
   "cold": {
    "server": 70,
-   "load": 114,
+   "load": 103,
    "bytes": 313205,
    "pfIndex": 0
   },
   "warm": {
-   "server": 65,
-   "load": 108,
+   "server": 71,
+   "load": 104,
    "bytes": 140180,
    "pfIndex": 0
   }
@@ -422,16 +422,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3018,
-   "bytes": 2227718,
+   "firstRow": 2626,
+   "bytes": 2229526,
    "requests": 20,
    "indexBytes": 1886376,
    "indexRequests": 10,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 936,
-   "bytes": 153459,
+   "firstRow": 383,
+   "bytes": 153474,
    "requests": 20,
    "indexBytes": 0,
    "indexRequests": 10,
@@ -443,14 +443,14 @@
   "network": "4G",
   "view": "sql",
   "cold": {
-   "server": 181,
-   "load": 582,
+   "server": 170,
+   "load": 573,
    "bytes": 313205,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 312,
+   "load": 311,
    "bytes": 140180,
    "pfIndex": 0
   }
@@ -460,16 +460,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 226,
-   "bytes": 2243061,
+   "firstRow": 130,
+   "bytes": 2244869,
    "requests": 32,
    "indexBytes": 1901827,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 246,
-   "bytes": 153351,
+   "firstRow": 124,
+   "bytes": 153366,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -481,14 +481,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 142,
-   "load": 186,
+   "server": 96,
+   "load": 132,
    "bytes": 328321,
    "pfIndex": 0
   },
   "warm": {
-   "server": 238,
-   "load": 287,
+   "server": 90,
+   "load": 124,
    "bytes": 155296,
    "pfIndex": 0
   }
@@ -498,16 +498,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3009,
-   "bytes": 2243061,
+   "firstRow": 2974,
+   "bytes": 2244869,
    "requests": 32,
    "indexBytes": 1901827,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 520,
-   "bytes": 153351,
+   "firstRow": 380,
+   "bytes": 153366,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -520,13 +520,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 590,
+   "load": 571,
    "bytes": 328321,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 324,
+   "load": 313,
    "bytes": 155296,
    "pfIndex": 0
   }
@@ -536,16 +536,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 209,
-   "bytes": 2243243,
+   "firstRow": 128,
+   "bytes": 2245051,
    "requests": 32,
    "indexBytes": 1902015,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 221,
-   "bytes": 153345,
+   "firstRow": 124,
+   "bytes": 153360,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -557,14 +557,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 291,
-   "load": 350,
+   "server": 192,
+   "load": 235,
    "bytes": 328432,
    "pfIndex": 0
   },
   "warm": {
-   "server": 280,
-   "load": 328,
+   "server": 187,
+   "load": 230,
    "bytes": 155407,
    "pfIndex": 0
   }
@@ -574,16 +574,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3018,
-   "bytes": 2243243,
+   "firstRow": 2965,
+   "bytes": 2245051,
    "requests": 32,
    "indexBytes": 1902015,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 407,
-   "bytes": 153345,
+   "firstRow": 388,
+   "bytes": 153360,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -595,14 +595,14 @@
   "network": "4G",
   "view": "sql",
   "cold": {
-   "server": 217,
-   "load": 642,
+   "server": 203,
+   "load": 587,
    "bytes": 328432,
    "pfIndex": 0
   },
   "warm": {
-   "server": 266,
-   "load": 409,
+   "server": 188,
+   "load": 330,
    "bytes": 155407,
    "pfIndex": 0
   }
@@ -612,16 +612,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 352,
-   "bytes": 2243597,
+   "firstRow": 125,
+   "bytes": 2245405,
    "requests": 32,
    "indexBytes": 1902378,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 274,
-   "bytes": 153336,
+   "firstRow": 127,
+   "bytes": 153351,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -633,14 +633,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 174,
-   "load": 229,
+   "server": 82,
+   "load": 117,
    "bytes": 327176,
    "pfIndex": 0
   },
   "warm": {
-   "server": 217,
-   "load": 272,
+   "server": 90,
+   "load": 127,
    "bytes": 154151,
    "pfIndex": 0
   }
@@ -650,16 +650,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3028,
-   "bytes": 2243597,
+   "firstRow": 2970,
+   "bytes": 2245405,
    "requests": 32,
    "indexBytes": 1902378,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 523,
-   "bytes": 153336,
+   "firstRow": 389,
+   "bytes": 153351,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -672,13 +672,13 @@
   "view": "sql",
   "cold": {
    "server": 170,
-   "load": 592,
+   "load": 566,
    "bytes": 327176,
    "pfIndex": 0
   },
   "warm": {
    "server": 170,
-   "load": 313,
+   "load": 321,
    "bytes": 154151,
    "pfIndex": 0
   }
@@ -688,16 +688,16 @@
   "network": "unthrottled",
   "view": "scolta",
   "cold": {
-   "firstRow": 200,
-   "bytes": 2242307,
+   "firstRow": 129,
+   "bytes": 2244115,
    "requests": 32,
    "indexBytes": 1901094,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 198,
-   "bytes": 153330,
+   "firstRow": 133,
+   "bytes": 153345,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -709,14 +709,14 @@
   "network": "unthrottled",
   "view": "sql",
   "cold": {
-   "server": 163,
-   "load": 204,
+   "server": 179,
+   "load": 223,
    "bytes": 326990,
    "pfIndex": 0
   },
   "warm": {
-   "server": 161,
-   "load": 208,
+   "server": 180,
+   "load": 222,
    "bytes": 153965,
    "pfIndex": 0
   }
@@ -726,16 +726,16 @@
   "network": "4G",
   "view": "scolta",
   "cold": {
-   "firstRow": 3022,
-   "bytes": 2242307,
+   "firstRow": 2977,
+   "bytes": 2244115,
    "requests": 32,
    "indexBytes": 1901094,
    "indexRequests": 22,
    "pfIndex": 0
   },
   "warm": {
-   "firstRow": 417,
-   "bytes": 153330,
+   "firstRow": 386,
+   "bytes": 153345,
    "requests": 32,
    "indexBytes": 0,
    "indexRequests": 22,
@@ -747,14 +747,14 @@
   "network": "4G",
   "view": "sql",
   "cold": {
-   "server": 203,
-   "load": 601,
+   "server": 174,
+   "load": 571,
    "bytes": 326990,
    "pfIndex": 0
   },
   "warm": {
-   "server": 187,
-   "load": 333,
+   "server": 170,
+   "load": 316,
    "bytes": 153965,
    "pfIndex": 0
   }

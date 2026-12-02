@@ -1,0 +1,172 @@
+[
+ {
+  "listing": "two tags together, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 296,
+   "load": 340,
+   "bytes": 327932,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 120,
+   "load": 155,
+   "bytes": 154907,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "two tags together, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 152,
+   "load": 189,
+   "bytes": 328118,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 118,
+   "load": 155,
+   "bytes": 155093,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 450,
+   "load": 496,
+   "bytes": 327824,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 445,
+   "load": 488,
+   "bytes": 154799,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "popular tag, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 423,
+   "load": 467,
+   "bytes": 327741,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 423,
+   "load": 466,
+   "bytes": 154716,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 69,
+   "load": 104,
+   "bytes": 313208,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 66,
+   "load": 101,
+   "bytes": 140183,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "rare tag, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 116,
+   "load": 164,
+   "bytes": 313205,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 75,
+   "load": 121,
+   "bytes": 140180,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 741,
+   "load": 797,
+   "bytes": 328321,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 791,
+   "load": 842,
+   "bytes": 155296,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "page 200, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 1503,
+   "load": 1560,
+   "bytes": 328432,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 1719,
+   "load": 1772,
+   "bytes": 155407,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, newest first",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 612,
+   "load": 657,
+   "bytes": 327176,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 635,
+   "load": 683,
+   "bytes": 154151,
+   "pfIndex": 0
+  }
+ },
+ {
+  "listing": "no filters, title A to Z",
+  "network": "unthrottled",
+  "view": "sql",
+  "cold": {
+   "server": 1269,
+   "load": 1312,
+   "bytes": 326990,
+   "pfIndex": 0
+  },
+  "warm": {
+   "server": 1254,
+   "load": 1297,
+   "bytes": 153965,
+   "pfIndex": 0
+  }
+ }
+]
