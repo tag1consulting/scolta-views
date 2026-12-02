@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Builds the demo site from nothing: ./up.sh [small|large]
+set -euo pipefail
+cd "$(dirname "$0")"
+
+case "${1:-small}" in
+  small) count=5000 ;;
+  large) count=100000 ;;
+  *) echo "usage: $0 [small|large]" >&2; exit 1 ;;
+esac
+
+export UID
+GID=$(id -g)
+export GID
+
+docker compose up -d --build --wait
+php() { docker compose exec -T php "$@"; }
+
+docker compose exec -T -u root php sh -c 'rm -rf web/sites/default/files/* && chown www-data: web/sites/default/files'
+php composer install --no-interaction --no-progress
+php sh -c 'chmod u+w web/sites/default && rm -f web/sites/default/settings.php'
+php drush site:install standard --db-url=mysql://drupal:drupal@db/drupal --account-pass=admin --site-name="Scolta Views demo" -y
+php drush recipe core/recipes/article_tags
+php drush pm:install scolta scolta_views scolta_views_demo -y
+php drush config:set scolta.settings pagefind.auto_rebuild 0 -y
+php drush php:script scripts/generate.php "$count"
+php drush config:set scolta.settings pagefind.auto_rebuild 1 -y
+php drush scolta:build
+
+echo "Demo ready at http://localhost:${PORT:-8080}/articles-scolta (admin / admin)"

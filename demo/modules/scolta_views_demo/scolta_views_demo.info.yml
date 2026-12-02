@@ -1,0 +1,11 @@
+name: Scolta Views demo
+type: module
+description: 'Article categories, the SQL and Scolta views of the same listing, and a page comparing them.'
+core_version_requirement: ^11
+package: Search
+dependencies:
+  - drupal:node
+  - drupal:taxonomy
+  - drupal:image
+  - drupal:views
+  - scolta_views:scolta_views

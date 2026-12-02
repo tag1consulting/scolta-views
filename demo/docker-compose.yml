@@ -1,0 +1,63 @@
+name: scolta-views-demo
+
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: drupal
+      MARIADB_USER: drupal
+      MARIADB_PASSWORD: drupal
+      MARIADB_ROOT_PASSWORD: root
+    command: --innodb-buffer-pool-size=1G --innodb-flush-log-at-trx-commit=2 --max-allowed-packet=64M
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 60
+
+  php:
+    build:
+      context: php
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    volumes:
+      - ..:/repo
+      - files:/repo/demo/web/sites/default/files
+    working_dir: /repo/demo
+    environment:
+      PATH: /repo/demo/vendor/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Scolta's documented update path: run its rebuild queue once a minute.
+  cron:
+    build:
+      context: php
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    volumes:
+      - ..:/repo
+      - files:/repo/demo/web/sites/default/files
+    working_dir: /repo/demo
+    command: sh -c 'while sleep 60; do vendor/bin/drush queue:run scolta_rebuild 2>&1 | grep -v "^$" || true; done'
+    depends_on:
+      - php
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "${PORT:-8080}:80"
+    volumes:
+      - ..:/repo:ro
+      - files:/repo/demo/web/sites/default/files:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+
+volumes:
+  db:
+  files:

@@ -1,0 +1,28 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - views.view.articles_scolta
+  module:
+    - system
+    - views
+  theme:
+    - olivero
+id: olivero_latest_promoted_scolta
+theme: olivero
+region: content_above
+weight: 1
+provider: null
+plugin: 'views_block:articles_scolta-block_1'
+settings:
+  id: 'views_block:articles_scolta-block_1'
+  label: ''
+  label_display: visible
+  provider: views
+  views_label: ''
+  items_per_page: none
+visibility:
+  request_path:
+    id: request_path
+    negate: false
+    pages: '<front>'

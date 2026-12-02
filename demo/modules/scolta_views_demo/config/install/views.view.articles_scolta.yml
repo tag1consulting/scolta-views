@@ -1,0 +1,182 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - scolta_views
+id: articles_scolta
+label: 'Articles (Scolta)'
+module: views
+description: 'The article listing, run in the browser against the Scolta index.'
+tag: ''
+base_table: scolta_index
+base_field: url
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Articles (Scolta)'
+      access:
+        type: none
+      cache:
+        type: tag
+      query:
+        type: scolta
+      exposed_form:
+        type: basic
+        options:
+          submit_button: Apply
+          exposed_sorts_label: 'Sort by'
+          expose_sort_order: true
+          sort_asc_label: Asc
+          sort_desc_label: Desc
+      pager:
+        type: full
+        options:
+          items_per_page: 20
+          offset: 0
+      style:
+        type: scolta_listing
+      row:
+        type: fields
+      fields:
+        title:
+          id: title
+          table: scolta_index
+          field: title
+          plugin_id: scolta
+          label: ''
+          format: link
+        created:
+          id: created
+          table: scolta_index
+          field: created
+          plugin_id: scolta
+          label: Created
+          format: date
+        category:
+          id: category
+          table: scolta_index
+          field: category
+          plugin_id: scolta
+          label: Category
+        tags:
+          id: tags
+          table: scolta_index
+          field: tags
+          plugin_id: scolta
+          label: Tags
+      filters:
+        tags:
+          id: tags
+          table: scolta_index
+          field: tags
+          plugin_id: scolta
+          operator: and
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: tags_op
+            label: Tags
+            identifier: tags
+            multiple: true
+        category:
+          id: category
+          table: scolta_index
+          field: category
+          plugin_id: scolta
+          operator: or
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: category_op
+            label: Category
+            identifier: category
+        promoted:
+          id: promoted
+          table: scolta_index
+          field: promoted
+          plugin_id: scolta
+          operator: or
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: promoted_op
+            label: Promoted
+            identifier: promoted
+      sorts:
+        created:
+          id: created
+          table: scolta_index
+          field: created
+          plugin_id: standard
+          order: DESC
+          exposed: true
+          expose:
+            label: Created
+            field_identifier: created
+        title:
+          id: title
+          table: scolta_index
+          field: title
+          plugin_id: standard
+          order: ASC
+          exposed: true
+          expose:
+            label: Title
+            field_identifier: title
+  page_1:
+    id: page_1
+    display_title: Page
+    display_plugin: page
+    position: 1
+    display_options:
+      path: articles-scolta
+  block_1:
+    id: block_1
+    display_title: 'Latest promoted'
+    display_plugin: block
+    position: 2
+    display_options:
+      title: 'Latest promoted in Astronomy (Scolta)'
+      defaults:
+        title: false
+        pager: false
+        filters: false
+        filter_groups: false
+        sorts: false
+      pager:
+        type: some
+        options:
+          items_per_page: 5
+          offset: 0
+      filters:
+        category:
+          id: category
+          table: scolta_index
+          field: category
+          plugin_id: scolta
+          operator: or
+          value:
+            Astronomy: Astronomy
+        promoted:
+          id: promoted
+          table: scolta_index
+          field: promoted
+          plugin_id: scolta
+          operator: or
+          value:
+            '1': '1'
+      filter_groups:
+        operator: AND
+        groups:
+          1: AND
+      sorts:
+        created:
+          id: created
+          table: scolta_index
+          field: created
+          plugin_id: standard
+          order: DESC

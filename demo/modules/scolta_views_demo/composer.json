@@ -1,0 +1,6 @@
+{
+    "name": "tag1/scolta-views-demo",
+    "description": "Content model, views and comparison page for the scolta_views demo.",
+    "type": "drupal-custom-module",
+    "license": "GPL-2.0-or-later"
+}

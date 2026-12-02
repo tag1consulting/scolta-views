@@ -1,0 +1,7 @@
+scolta_views_demo.compare:
+  path: '/scolta-views-compare'
+  defaults:
+    _controller: '\Drupal\scolta_views_demo\Controller\CompareController'
+    _title: 'SQL and Scolta views compared'
+  requirements:
+    _permission: 'access content'

@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Points Scolta at the demo's articles, with every AI feature off.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_install().
+ */
+function scolta_views_demo_install(): void {
+  \Drupal::configFactory()->getEditable('scolta.settings')
+    ->set('entity_types', ['node' => ['article']])
+    ->set('field_mappings', [
+      'sortable' => ['created' => 'created', 'title' => 'title'],
+      'filters' => [
+        'field_tags' => 'tags',
+        'field_category' => 'category',
+        'promote' => 'promoted',
+        'sticky' => 'sticky',
+        'type' => 'type',
+      ],
+    ])
+    ->set('ai_expand_query', FALSE)
+    ->set('ai_summarize', FALSE)
+    ->set('sayt_expand', FALSE)
+    ->set('max_follow_ups', 0)
+    ->save();
+}

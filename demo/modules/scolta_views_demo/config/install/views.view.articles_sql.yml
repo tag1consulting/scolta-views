@@ -1,0 +1,279 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.field_category
+    - field.storage.node.field_tags
+    - node.type.article
+    - taxonomy.vocabulary.category
+    - taxonomy.vocabulary.tags
+  module:
+    - node
+    - taxonomy
+id: articles_sql
+label: 'Articles (SQL)'
+module: views
+description: 'The article listing as a normal node View.'
+tag: ''
+base_table: node_field_data
+base_field: nid
+display:
+  default:
+    id: default
+    display_title: Default
+    display_plugin: default
+    position: 0
+    display_options:
+      title: 'Articles (SQL)'
+      access:
+        type: perm
+        options:
+          perm: 'access content'
+      cache:
+        type: tag
+      query:
+        type: views_query
+      exposed_form:
+        type: basic
+        options:
+          submit_button: Apply
+          exposed_sorts_label: 'Sort by'
+          expose_sort_order: true
+          sort_asc_label: Asc
+          sort_desc_label: Desc
+      pager:
+        type: full
+        options:
+          items_per_page: 20
+          offset: 0
+      style:
+        type: default
+      row:
+        type: fields
+      fields:
+        title:
+          id: title
+          table: node_field_data
+          field: title
+          plugin_id: field
+          entity_type: node
+          entity_field: title
+          label: ''
+          type: string
+          settings:
+            link_to_entity: true
+        created:
+          id: created
+          table: node_field_data
+          field: created
+          plugin_id: field
+          entity_type: node
+          entity_field: created
+          label: Created
+          type: timestamp
+          settings:
+            date_format: custom
+            custom_date_format: n/j/Y
+            timezone: ''
+        field_category:
+          id: field_category
+          table: node__field_category
+          field: field_category
+          plugin_id: field
+          label: Category
+          type: entity_reference_label
+          settings:
+            link: false
+        field_tags:
+          id: field_tags
+          table: node__field_tags
+          field: field_tags
+          plugin_id: field
+          label: Tags
+          type: entity_reference_label
+          settings:
+            link: false
+          group_rows: true
+          delta_limit: 0
+          multi_type: separator
+          separator: ', '
+      filters:
+        status:
+          id: status
+          table: node_field_data
+          field: status
+          plugin_id: boolean
+          entity_type: node
+          entity_field: status
+          value: '1'
+        type:
+          id: type
+          table: node_field_data
+          field: type
+          plugin_id: bundle
+          entity_type: node
+          entity_field: type
+          value:
+            article: article
+        field_tags_target_id:
+          id: field_tags_target_id
+          table: node__field_tags
+          field: field_tags_target_id
+          plugin_id: taxonomy_index_tid
+          operator: and
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: field_tags_target_id_op
+            label: Tags
+            identifier: tags
+            multiple: true
+          type: select
+          vid: tags
+          limit: true
+          hierarchy: false
+        field_category_target_id:
+          id: field_category_target_id
+          table: node__field_category
+          field: field_category_target_id
+          plugin_id: taxonomy_index_tid
+          operator: or
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: field_category_target_id_op
+            label: Category
+            identifier: category
+          type: select
+          vid: category
+          limit: true
+          hierarchy: false
+        promote:
+          id: promote
+          table: node_field_data
+          field: promote
+          plugin_id: boolean
+          entity_type: node
+          entity_field: promote
+          value: All
+          exposed: true
+          expose:
+            operator_id: promote_op
+            label: Promoted
+            identifier: promoted
+      sorts:
+        created:
+          id: created
+          table: node_field_data
+          field: created
+          plugin_id: date
+          entity_type: node
+          entity_field: created
+          order: DESC
+          granularity: second
+          exposed: true
+          expose:
+            label: Created
+            field_identifier: created
+        title:
+          id: title
+          table: node_field_data
+          field: title
+          plugin_id: standard
+          entity_type: node
+          entity_field: title
+          order: ASC
+          exposed: true
+          expose:
+            label: Title
+            field_identifier: title
+        nid:
+          id: nid
+          table: node_field_data
+          field: nid
+          plugin_id: standard
+          entity_type: node
+          entity_field: nid
+          order: DESC
+  page_1:
+    id: page_1
+    display_title: Page
+    display_plugin: page
+    position: 1
+    display_options:
+      path: articles-sql
+  block_1:
+    id: block_1
+    display_title: 'Latest promoted'
+    display_plugin: block
+    position: 2
+    display_options:
+      title: 'Latest promoted in Astronomy (SQL)'
+      defaults:
+        title: false
+        pager: false
+        relationships: false
+        filters: false
+        filter_groups: false
+        sorts: false
+      pager:
+        type: some
+        options:
+          items_per_page: 5
+          offset: 0
+      relationships:
+        field_category:
+          id: field_category
+          table: node__field_category
+          field: field_category
+          plugin_id: standard
+          required: true
+      filters:
+        status:
+          id: status
+          table: node_field_data
+          field: status
+          plugin_id: boolean
+          entity_type: node
+          entity_field: status
+          value: '1'
+        promote:
+          id: promote
+          table: node_field_data
+          field: promote
+          plugin_id: boolean
+          entity_type: node
+          entity_field: promote
+          value: '1'
+        name:
+          id: name
+          table: taxonomy_term_field_data
+          field: name
+          relationship: field_category
+          plugin_id: string
+          entity_type: taxonomy_term
+          entity_field: name
+          operator: '='
+          value: Astronomy
+      filter_groups:
+        operator: AND
+        groups:
+          1: AND
+      sorts:
+        created:
+          id: created
+          table: node_field_data
+          field: created
+          plugin_id: date
+          entity_type: node
+          entity_field: created
+          order: DESC
+          granularity: second
+        nid:
+          id: nid
+          table: node_field_data
+          field: nid
+          plugin_id: standard
+          entity_type: node
+          entity_field: nid
+          order: DESC

@@ -1,0 +1,5 @@
+compare:
+  js:
+    js/compare.js: { attributes: { type: module }, preprocess: false }
+  dependencies:
+    - core/drupalSettings

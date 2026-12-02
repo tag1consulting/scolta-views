@@ -1,0 +1,7 @@
+langcode: en
+status: true
+name: Category
+vid: category
+description: ''
+weight: 0
+new_revision: false
