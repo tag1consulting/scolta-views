@@ -1,0 +1,8 @@
+name: Scolta Views
+type: module
+description: 'Lets a View list a Scolta index, filtered, sorted and paged in the browser.'
+core_version_requirement: ^11
+package: Search
+dependencies:
+  - drupal:views
+  - scolta:scolta

@@ -1,0 +1,7 @@
+listing:
+  js:
+    js/scolta-views.js: { attributes: { type: module }, preprocess: false }
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once

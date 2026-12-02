@@ -1,0 +1,5 @@
+services:
+  Drupal\scolta_views\ScoltaIndex:
+    autowire: true
+    tags:
+      - { name: cache_tags_invalidator }

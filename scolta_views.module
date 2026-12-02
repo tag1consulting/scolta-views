@@ -1,0 +1,41 @@
+<?php
+
+/**
+ * @file
+ * Adds what the Scolta Views listing reads to every indexed page.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Entity\FieldableEntityInterface;
+use Tag1\Scolta\Export\ContentItem;
+
+/**
+ * Implements hook_scolta_content_item_alter().
+ *
+ * Rows render from the fragment alone, so the entity type, id and first image
+ * go into its metadata. Scolta's field mapping joins the labels of a multiple
+ * value reference field into one string; each label becomes its own filter
+ * value instead, so "all of" can match them.
+ */
+function scolta_views_scolta_content_item_alter(ContentItem &$item, FieldableEntityInterface $entity): void {
+  $metadata = $item->metadata + [
+    'entity_type' => $entity->getEntityTypeId(),
+    'entity_id' => (string) $entity->id(),
+  ];
+  foreach ($entity->getFields() as $field) {
+    if ($field->getFieldDefinition()->getType() === 'image' && $field->entity) {
+      $metadata['image'] = $field->entity->createFileUrl();
+      break;
+    }
+  }
+
+  $filters = $item->filters;
+  foreach (\Drupal::config('scolta.settings')->get('field_mappings.filters') ?? [] as $name => $dimension) {
+    if ($entity->hasField($name) && $entity->get($name)->count() > 1 && $entity->get($name)->getFieldDefinition()->getType() === 'entity_reference') {
+      $filters[$dimension] = array_map(fn($referenced) => $referenced->label(), $entity->get($name)->referencedEntities());
+    }
+  }
+
+  $item = $item->cloneWith(['metadata' => $metadata, 'filters' => $filters]);
+}

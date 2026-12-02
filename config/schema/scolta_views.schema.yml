@@ -1,0 +1,30 @@
+views.query.scolta:
+  type: views_query
+  label: 'Scolta index'
+
+views.style.scolta_listing:
+  type: views_style
+  label: 'Scolta listing'
+
+views.pager.scolta_load_more:
+  type: views_pager
+  label: 'Load more'
+
+views.field.scolta:
+  type: views_field
+  label: 'Scolta fragment value'
+  mapping:
+    format:
+      type: string
+      label: 'Format'
+
+views.filter.scolta:
+  type: views.filter.in_operator
+  label: 'Scolta filter dimension'
+
+views.filter_value.scolta:
+  type: views.filter_value.in_operator
+
+views.argument.scolta:
+  type: views_argument
+  label: 'Scolta filter dimension'
