@@ -27,6 +27,7 @@ services:
       - files:/repo/demo/web/sites/default/files
     working_dir: /repo/demo
     environment:
+      COMPOSER_AUTH: ${COMPOSER_AUTH:-}
       PATH: /repo/demo/vendor/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     depends_on:
       db:

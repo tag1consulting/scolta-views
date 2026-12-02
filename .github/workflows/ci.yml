@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Start the demo, small profile
+        run: demo/up.sh small
+
+      - name: Coding standards
+        run: docker compose -f demo/docker-compose.yml exec -T php sh -c 'cd /repo && demo/vendor/bin/phpcs'
+
+      - name: Kernel tests
+        run: >-
+          docker compose -f demo/docker-compose.yml exec -T -e SIMPLETEST_DB=mysql://drupal:drupal@db/drupal php
+          vendor/bin/phpunit -c web/core web/modules/contrib/scolta_views/tests
+
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            docs/screenshots
+            test-results
+
+      - if: always()
+        run: docker compose -f demo/docker-compose.yml down

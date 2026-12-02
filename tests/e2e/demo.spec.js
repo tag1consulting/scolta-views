@@ -1,0 +1,111 @@
+import { execFileSync } from 'node:child_process';
+import { expect, test } from '@playwright/test';
+
+// The two most used tags and a category they share, in the seeded content.
+const TAGS = ['rare pillar', 'small avenue'];
+const CATEGORY = 'Architecture';
+
+const shot = (page, name, options = {}) =>
+  page.screenshot({ path: `docs/screenshots/${name}.png`, ...options });
+
+const listing = (page) => page.locator('[data-scolta-views]');
+
+async function filter(page, path) {
+  await page.goto(path);
+  const form = page.locator('.views-exposed-form');
+  await form.getByLabel('Tags').selectOption(TAGS.map((label) => ({ label })));
+  await form.getByLabel('Category').selectOption({ label: CATEGORY });
+  await form.getByLabel('Sort by').selectOption({ label: 'Created' });
+  await form.getByLabel('Order').selectOption({ label: 'Desc' });
+  await form.getByRole('button', { name: 'Apply' }).click();
+  await page.waitForURL(/tags/);
+}
+
+async function logIn(page) {
+  await page.goto('/user/login');
+  await page.getByLabel('Username').fill('admin');
+  await page.getByLabel('Password').fill('admin');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.waitForURL(/\/user\/1/);
+}
+
+test('the Scolta view lists the same rows as the SQL view', async ({ page }) => {
+  await filter(page, '/articles-sql');
+  const sql = await page.locator('.views-field-title a').allInnerTexts();
+  await shot(page, 'articles-sql-filtered');
+
+  await filter(page, '/articles-scolta');
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  expect(await page.locator('.views-field-title a').allInnerTexts()).toEqual(sql);
+  expect(sql.length).toBeGreaterThan(0);
+  await shot(page, 'articles-scolta-filtered');
+});
+
+test('a cold listing never requests the word index', async ({ page }) => {
+  const requests = [];
+  page.on('requestfinished', async (request) => {
+    const sizes = await request.sizes();
+    requests.push([request.url().replace(/^https?:\/\/[^/]+/, ''), sizes.responseBodySize]);
+  });
+  await page.goto('/articles-scolta');
+  await expect(listing(page).locator('.views-row')).toHaveCount(20);
+  await shot(page, 'articles-scolta-full', { fullPage: true });
+  await page.locator('.pager').getByText('Last »').click();
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  await filter(page, '/articles-scolta');
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+
+  expect(requests.filter(([url]) => url.includes('.pf_index'))).toEqual([]);
+
+  const rows = requests
+    .map(([url, bytes]) => `<tr><td>${url}</td><td>${bytes}</td></tr>`)
+    .join('');
+  await page.setContent(`<style>body{font:13px monospace}td{padding:1px 12px}</style>
+    <h3>Requests: cold load of /articles-scolta, last page, then a filtered listing</h3>
+    <table><tr><th>URL</th><th>Bytes</th></tr>${rows}</table>`);
+  await shot(page, 'request-log', { fullPage: true });
+});
+
+test('the comparison page matches the SQL view row for row', async ({ page }) => {
+  await page.goto('/scolta-views-compare?random=50&seed=7');
+  const summary = page.locator('[data-compare-summary]');
+  await expect(summary).toHaveAttribute('data-compare-summary', /pass|fail/);
+  await shot(page, 'compare', { fullPage: true });
+  await expect(summary).toHaveAttribute('data-compare-summary', 'pass');
+});
+
+test('the Views UI offers the Scolta index with its filters and sorts', async ({ page }) => {
+  await logIn(page);
+  await page.goto('/admin/structure/views/add');
+  await page.getByLabel('Show').selectOption({ label: 'Scolta index (client side)' });
+  await shot(page, 'views-ui-add');
+
+  for (const [type, dimension] of [['filter', 'promoted'], ['sort', 'created']]) {
+    await page.goto(`/admin/structure/views/nojs/add-handler/articles_scolta/page_1/${type}`);
+    await expect(page.locator('.views-filterable-options')).toContainText(dimension);
+    await shot(page, `views-ui-${type}s`, { fullPage: true });
+  }
+});
+
+test('unsupported Views features are refused when the view is saved', async ({ page }) => {
+  await logIn(page);
+  for (const feature of ['relationship', 'aggregation', 'ajax', 'format', 'view-mode', 'all-items',
+    'or-group', 'two-sorts', 'custom-text', 'contextual-filter', 'exposed-operator', 'result-summary']) {
+    execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php',
+      'drush', 'php:script', 'scripts/unsupported-view.php', feature]);
+    await page.goto('/admin/structure/views/view/scolta_unsupported');
+    await page.getByRole('button', { name: 'Save' }).click();
+    const message = page.locator('[data-drupal-messages]').first();
+    await expect(message).toContainText('Display "Default"');
+    await message.screenshot({ path: `docs/screenshots/error-${feature}.png` });
+  }
+  execFileSync('docker', ['compose', '-f', 'demo/docker-compose.yml', 'exec', '-T', 'php',
+    'drush', 'entity:delete', 'view', 'scolta_unsupported']);
+});
+
+test('without JavaScript the Scolta view has no rows', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto('/articles-scolta');
+  await expect(page.locator('.views-row')).toHaveCount(0);
+  await shot(page, 'articles-scolta-no-js');
+});
