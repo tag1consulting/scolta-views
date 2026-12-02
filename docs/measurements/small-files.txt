@@ -1,0 +1,6 @@
+scolta.en_e572b21319.facets 71521
+scolta-views.en_e572b21319.sorts 22647
+pagefind.en_e572b21319.pf_meta 74691
+fragment/ 5000 files, 5040176 bytes
+index/ 224 files, 3141563 bytes
+sorts file written in 0.008 s
