@@ -15,7 +15,10 @@ export GID
 
 # Made here, or Docker makes the volume's mount point owned by root.
 mkdir -p web/sites/default/files
-docker compose up -d --build --wait
+# Cron runs Scolta's rebuild queue; it must not start a build of its own
+# while this script builds the site and the index.
+docker compose stop cron
+docker compose up -d --build --wait php web
 php() { docker compose exec -T php "$@"; }
 
 docker compose exec -T -u root php sh -c 'rm -rf web/sites/default/files/* && chown www-data: web/sites/default/files'
@@ -28,5 +31,6 @@ php drush config:set scolta.settings pagefind.auto_rebuild 0 -y
 php drush php:script scripts/generate.php "$count"
 php drush config:set scolta.settings pagefind.auto_rebuild 1 -y
 php drush scolta:build
+docker compose up -d cron
 
 echo "Demo ready at http://localhost:${PORT:-8080}/articles-scolta (admin / admin)"
