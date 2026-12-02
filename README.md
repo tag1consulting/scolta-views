@@ -289,7 +289,7 @@ of a save, so a view with several gets them one at a time.
 
 | | 5,000 | 100,000 |
 | --- | --- | --- |
-| `demo/up.sh` from a fresh clone, Docker layer cache warm | 71 s | |
+| `demo/up.sh` from a fresh clone, Docker layer cache warm | 70 s | |
 | `demo/up.sh` again | 56 s | 696 s |
 | Generating the articles | 11 s | 4 min |
 | Full index build | 21 s | 459 s from empty, about 130 s over an existing index |
