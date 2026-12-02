@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
  * Runs the same listings through the SQL view and the Scolta view.
  *
  * The SQL rows are computed here; the Scolta rows in the browser, which
- * compares them. ?random=50&seed=7 adds 50 random listings.
+ * compares them. ?random=50&seed=7 adds 50 random listings, at most 200.
  */
 class CompareController extends ControllerBase {
 
@@ -33,7 +33,7 @@ class CompareController extends ControllerBase {
       INNER JOIN {node__field_tags} t ON t.field_tags_target_id = d.tid
       GROUP BY d.tid, d.name ORDER BY uses DESC, d.tid")->fetchCol();
     $listings = $this->fixedListings($tags);
-    if ($count = $request->query->getInt('random')) {
+    if ($count = min($request->query->getInt('random'), 200)) {
       mt_srand($request->query->getInt('seed', 1));
       $categories = $this->database->query("SELECT name FROM {taxonomy_term_field_data} WHERE vid = 'category'")->fetchCol();
       for ($i = 0; $i < $count; $i++) {
@@ -101,6 +101,7 @@ class CompareController extends ControllerBase {
     $listing = fn(string $label, array $values) => $values + [
       'label' => $label,
       'tags' => [],
+      'operator' => 'and',
       'category' => NULL,
       'promoted' => NULL,
       'sort' => 'created',
@@ -141,6 +142,7 @@ class CompareController extends ControllerBase {
     }
     $listing = [
       'tags' => array_values(array_unique($picked)),
+      'operator' => mt_rand(0, 1) ? 'or' : 'and',
       'category' => mt_rand(0, 1) ? $categories[mt_rand(0, count($categories) - 1)] : NULL,
       'promoted' => [NULL, NULL, TRUE, FALSE][mt_rand(0, 3)],
       'sort' => mt_rand(0, 1) ? 'created' : 'title',
@@ -166,6 +168,7 @@ class CompareController extends ControllerBase {
       ->fetchCol() : [];
     $view = Views::getView('articles_sql');
     $view->setDisplay('page_1');
+    $view->setHandlerOption('page_1', 'filter', 'field_tags_target_id', 'operator', $listing['operator']);
     $view->setExposedInput([
       'tags' => $tids('tags', $listing['tags']),
       'category' => $tids('category', array_filter([$listing['category']]))[0] ?? 'All',
@@ -185,6 +188,7 @@ class CompareController extends ControllerBase {
   protected function compileScolta(array $listing): array {
     $view = Views::getView('articles_scolta');
     $view->setDisplay('page_1');
+    $view->setHandlerOption('page_1', 'filter', 'tags', 'operator', $listing['operator']);
     $view->setExposedInput([
       'tags' => $listing['tags'],
       'category' => $listing['category'] ?? 'All',

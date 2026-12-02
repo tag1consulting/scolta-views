@@ -33,6 +33,8 @@ display:
         type: tag
       query:
         type: views_query
+        options:
+          distinct: true
       exposed_form:
         type: basic
         options:
