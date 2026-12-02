@@ -22,7 +22,7 @@ const drush = (...args) => execFileSync('docker', ['compose', '-f', 'demo/docker
 const rows = (sql) => drush('sql:query', sql).split('\n').map((line) => line.split('\t'));
 
 const [[popular, popularTid], [second, secondTid]] = rows("SELECT d.name, d.tid FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*) DESC, d.tid LIMIT 2");
-const [[rare, rareTid]] = rows("SELECT d.name, d.tid FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name HAVING COUNT(*) = 1 ORDER BY d.tid LIMIT 1");
+const [[rare, rareTid]] = rows("SELECT d.name, d.tid FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*), d.tid LIMIT 1");
 
 const filters = {
   'two tags together': [[popular, popularTid], [second, secondTid]],
@@ -74,10 +74,14 @@ async function measure(context, url, network, scolta) {
       const firstRow = performance.now();
       const entries = [performance.getEntriesByType('navigation')[0], ...performance.getEntriesByType('resource')]
         .filter((entry) => entry.responseEnd <= firstRow);
+      const index = entries.filter((entry) => entry.name.includes('/scolta-pagefind/'));
+      const bytes = (list) => list.reduce((sum, entry) => sum + entry.transferSize, 0);
       return {
         firstRow: Math.round(firstRow),
-        bytes: entries.reduce((sum, entry) => sum + entry.transferSize, 0),
+        bytes: bytes(entries),
         requests: entries.length,
+        indexBytes: bytes(index),
+        indexRequests: index.length,
       };
     });
   } else {

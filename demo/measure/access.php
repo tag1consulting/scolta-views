@@ -23,10 +23,16 @@ if (($extra[0] ?? '') === 'cleanup') {
 
 $installer->install(['content_access']);
 content_access_set_settings(['per_node' => TRUE], 'article');
-$created = \Drupal::time()->getRequestTime() + 86400;
-$unpublished = Node::create(['type' => 'article', 'title' => 'Unpublished probe', 'status' => 0, 'created' => $created, 'body' => 'Probe text.']);
+$probe = fn(string $title, int $status) => Node::create([
+  'type' => 'article',
+  'title' => $title,
+  'status' => $status,
+  'created' => \Drupal::time()->getRequestTime() + 86400,
+  'body' => 'Probe text.',
+]);
+$unpublished = $probe('Unpublished probe', 0);
 $unpublished->save();
-$restricted = Node::create(['type' => 'article', 'title' => 'Restricted probe', 'created' => $created, 'body' => 'Probe text.']);
+$restricted = $probe('Restricted probe', 1);
 $restricted->save();
 content_access_save_per_node_settings($restricted, ['view' => ['administrator'], 'view_own' => ['administrator']]);
 node_access_rebuild();
