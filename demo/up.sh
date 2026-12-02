@@ -33,4 +33,4 @@ php drush config:set scolta.settings pagefind.auto_rebuild 1 -y
 php drush scolta:build
 docker compose up -d cron
 
-echo "Demo ready at http://localhost:${PORT:-8080}/articles-scolta (admin / admin)"
+echo "Demo ready at http://localhost:$(docker compose port web 80 | cut -d: -f2)/articles-scolta (admin / admin)"
