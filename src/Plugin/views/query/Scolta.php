@@ -127,6 +127,7 @@ class Scolta extends QueryPluginBase {
         'itemsPerPage' => (int) $pager->getItemsPerPage(),
         'offset' => (int) $pager->getOffset(),
         'page' => (int) $pager->getCurrentPage(),
+        'totalPages' => (int) ($pager->options['total_pages'] ?? 0),
       ],
       'fields' => $fields,
     ];
@@ -162,7 +163,7 @@ class Scolta extends QueryPluginBase {
     elseif ($display->getOption('row')['type'] !== 'fields') {
       $errors[] = $this->t('Show fields. A view mode needs the rendered entity, and the browser only has the indexed fragment.');
     }
-    if ($display->getOption('pager')['type'] === 'none') {
+    if (!$display->getPlugin('pager')->getItemsPerPage()) {
       $errors[] = $this->t('Use a pager or a fixed number of items. Every row on screen loads its own fragment file, so listing all items does not scale.');
     }
 

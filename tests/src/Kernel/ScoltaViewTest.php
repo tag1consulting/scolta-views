@@ -87,7 +87,7 @@ class ScoltaViewTest extends KernelTestBase {
       'query' => ['type' => 'scolta'],
       'style' => ['type' => 'scolta_listing'],
       'row' => ['type' => 'fields'],
-      'pager' => ['type' => 'full', 'options' => ['items_per_page' => 10]],
+      'pager' => ['type' => 'full', 'options' => ['items_per_page' => 10, 'total_pages' => 3]],
       'fields' => static::handler('title', 'scolta', ['format' => 'link']),
     ];
     $view = View::create([
@@ -146,7 +146,7 @@ class ScoltaViewTest extends KernelTestBase {
     ], $spec['filters']);
     $this->assertSame([['dimension' => 'category', 'operator' => 'or', 'identifier' => 'cat']], $spec['exposedFilters']);
     $this->assertSame(['field' => 'created', 'order' => 'desc'], $spec['sort']);
-    $this->assertSame(['type' => 'full', 'itemsPerPage' => 10, 'offset' => 0, 'page' => 2], $spec['pager']);
+    $this->assertSame(['type' => 'full', 'itemsPerPage' => 10, 'offset' => 0, 'page' => 2, 'totalPages' => 3], $spec['pager']);
     $this->assertSame([['id' => 'title', 'label' => '', 'source' => 'meta', 'key' => 'title', 'format' => 'link']], $spec['fields']);
   }
 
@@ -209,6 +209,10 @@ class ScoltaViewTest extends KernelTestBase {
         ['pager' => ['type' => 'none']],
         'Use a pager or a fixed number of items. Every row on screen loads its own fragment file, so listing all items does not scale.',
       ],
+      'a pager of zero items, which lists all' => [
+        ['pager' => ['type' => 'some', 'options' => ['items_per_page' => 0]]],
+        'Use a pager or a fixed number of items. Every row on screen loads its own fragment file, so listing all items does not scale.',
+      ],
       'OR across dimensions' => [
         [
           'filters' => static::filter('tags', 'or', ['red']) + static::filter('category', 'or', ['a']),
@@ -240,20 +244,43 @@ class ScoltaViewTest extends KernelTestBase {
   }
 
   /**
-   * Each finished build leaves exactly one sorts file, for its own pf_meta.
+   * A build that replaces pf_meta leaves one sorts file, for its own pf_meta.
    */
   public function testSortsFileFollowsBuilds(): void {
     $index = $this->container->get(ScoltaIndex::class);
     $first = $index->ensureSortsFile();
     $this->assertFileExists("$this->dir/scolta-views.$first.sorts");
 
+    // An incremental update publishes the new pf_meta, then removes the old.
     $second = $this->publishIndex(['created' => [0 => '1', 1 => '3', 2 => '2']]);
+    unlink("$this->dir/pagefind.$first.pf_meta");
     Cache::invalidateTags(['scolta_search_index']);
 
     $this->assertFileDoesNotExist("$this->dir/scolta-views.$first.sorts");
     [$header, $body] = explode("\n", gzdecode(file_get_contents("$this->dir/scolta-views.$second.sorts")), 2);
     $this->assertSame([['created', 3]], json_decode($header, TRUE)['fields']);
     $this->assertSame("\x00\x02\x01", $body);
+  }
+
+  /**
+   * A sorts file is kept while its pf_meta is published.
+   *
+   * A render that read the entry before a build published a new pf_meta
+   * writes the sorts file for its older hash; the newer one must survive.
+   */
+  public function testNewerBuildsSortsFileSurvives(): void {
+    $index = $this->container->get(ScoltaIndex::class);
+    $entry = file_get_contents("$this->dir/pagefind-entry.json");
+    $older = $index->ensureSortsFile();
+    unlink("$this->dir/scolta-views.$older.sorts");
+
+    $newer = $this->publishIndex(['created' => [0 => '1', 1 => '3', 2 => '2']]);
+    $index->ensureSortsFile();
+    file_put_contents("$this->dir/pagefind-entry.json", $entry);
+    $index->ensureSortsFile();
+
+    $this->assertFileExists("$this->dir/scolta-views.$older.sorts");
+    $this->assertFileExists("$this->dir/scolta-views.$newer.sorts");
   }
 
 }
