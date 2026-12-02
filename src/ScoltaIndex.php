@@ -80,9 +80,9 @@ class ScoltaIndex implements CacheTagsInvalidatorInterface {
       rename($tmp, $path);
       chmod($path, 0644);
     }
-    foreach (glob("$dir/scolta-views.*.sorts") as $old) {
-      if ($old !== $path) {
-        unlink($old);
+    foreach ($this->fileSystem->scanDirectory($dir, '/^scolta-views\..+\.sorts$/', ['recurse' => FALSE]) as $old) {
+      if ($old->uri !== $path) {
+        unlink($old->uri);
       }
     }
     return $hash;

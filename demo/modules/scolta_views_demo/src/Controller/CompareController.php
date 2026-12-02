@@ -29,7 +29,9 @@ class CompareController extends ControllerBase {
    * Builds the comparison table.
    */
   public function __invoke(Request $request): array {
-    $tags = $this->database->query("SELECT d.name, COUNT(t.entity_id) AS uses FROM {taxonomy_term_field_data} d LEFT JOIN {node__field_tags} t ON t.field_tags_target_id = d.tid WHERE d.vid = 'tags' GROUP BY d.tid, d.name HAVING uses > 0 ORDER BY uses DESC, d.tid")->fetchCol();
+    $tags = $this->database->query("SELECT d.name, COUNT(*) AS uses FROM {taxonomy_term_field_data} d
+      INNER JOIN {node__field_tags} t ON t.field_tags_target_id = d.tid
+      GROUP BY d.tid, d.name ORDER BY uses DESC, d.tid")->fetchCol();
     $listings = $this->fixedListings($tags);
     if ($count = $request->query->getInt('random')) {
       mt_srand($request->query->getInt('seed', 1));
@@ -63,7 +65,15 @@ class CompareController extends ControllerBase {
       ],
       'table' => [
         '#type' => 'table',
-        '#header' => ['#', $this->t('Listing'), $this->t('SQL total'), $this->t('Scolta total'), $this->t('SQL node IDs'), $this->t('Scolta node IDs'), $this->t('Result')],
+        '#header' => [
+          '#',
+          $this->t('Listing'),
+          $this->t('SQL total'),
+          $this->t('Scolta total'),
+          $this->t('SQL node IDs'),
+          $this->t('Scolta node IDs'),
+          $this->t('Result'),
+        ],
         '#rows' => $rows,
         '#attributes' => ['data-compare' => ''],
       ],
@@ -106,8 +116,17 @@ class CompareController extends ControllerBase {
       $listing("Tags \"$tags[0]\" and \"$tags[1]\"", ['tags' => [$tags[0], $tags[1]]]),
       $listing('Category Astronomy, oldest first', ['category' => 'Astronomy', 'order' => 'ASC']),
       $listing('Promoted, title Z to A', ['promoted' => TRUE, 'sort' => 'title']),
-      $listing("Tag \"$tags[2]\", category Science, promoted", ['tags' => [$tags[2]], 'category' => 'Science', 'promoted' => TRUE]),
-      $listing("Popular tag \"$tags[0]\", page 3, title A to Z", ['tags' => [$tags[0]], 'sort' => 'title', 'order' => 'ASC', 'page' => 2]),
+      $listing("Tag \"$tags[2]\", category Science, promoted", [
+        'tags' => [$tags[2]],
+        'category' => 'Science',
+        'promoted' => TRUE,
+      ]),
+      $listing("Popular tag \"$tags[0]\", page 3, title A to Z", [
+        'tags' => [$tags[0]],
+        'sort' => 'title',
+        'order' => 'ASC',
+        'page' => 2,
+      ]),
     ];
   }
 
@@ -139,7 +158,12 @@ class CompareController extends ControllerBase {
    *   The number of matching nodes and the node IDs on the page.
    */
   protected function runSql(array $listing): array {
-    $tids = fn(string $vid, array $names) => $names ? $this->database->query('SELECT tid FROM {taxonomy_term_field_data} WHERE vid = :vid AND name IN (:names[])', [':vid' => $vid, ':names[]' => $names])->fetchCol() : [];
+    $tids = fn(string $vid, array $names) => $names ? $this->database
+      ->query('SELECT tid FROM {taxonomy_term_field_data} WHERE vid = :vid AND name IN (:names[])', [
+        ':vid' => $vid,
+        ':names[]' => $names,
+      ])
+      ->fetchCol() : [];
     $view = Views::getView('articles_sql');
     $view->setDisplay('page_1');
     $view->setExposedInput([

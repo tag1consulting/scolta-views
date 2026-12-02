@@ -25,6 +25,13 @@ use Drupal\views\ViewExecutable;
 class Scolta extends QueryPluginBase {
 
   /**
+   * Filter groups, recorded by Views through setWhereGroup().
+   *
+   * @var array
+   */
+  public $where = [];
+
+  /**
    * Conditions: dimension, operator ("or" or "and"), values, identifier.
    *
    * @var array[]
@@ -49,7 +56,7 @@ class Scolta extends QueryPluginBase {
    * @param string $dimension
    *   The filter dimension.
    * @param string $operator
-   *   "or" for any of the values, "and" for all of them.
+   *   Either "or", for any of the values, or "and", for all of them.
    * @param string[] $values
    *   The dimension values.
    * @param string|null $identifier
@@ -174,13 +181,13 @@ class Scolta extends QueryPluginBase {
     foreach (['field', 'filter', 'sort', 'argument'] as $type) {
       foreach ($display->getHandlers($type) as $handler) {
         if ($handler->table !== 'scolta_index') {
-          $errors[] = $this->t('%handler is not in the Scolta index, so the browser cannot apply it.', ['%handler' => $handler->adminLabel()]);
+          $errors[] = $this->t('@handler is not in the Scolta index, so the browser cannot apply it.', ['@handler' => $handler->adminLabel()]);
         }
       }
     }
     foreach ($display->getHandlers('filter') as $filter) {
       if ($filter->isExposed() && ($filter->options['expose']['use_operator'] || $filter->isAGroup())) {
-        $errors[] = $this->t('%handler: exposed operators and grouped filters are not supported.', ['%handler' => $filter->adminLabel()]);
+        $errors[] = $this->t('@handler: exposed operators and grouped filters are not supported.', ['@handler' => $filter->adminLabel()]);
       }
     }
     foreach (['header', 'footer', 'empty'] as $area) {

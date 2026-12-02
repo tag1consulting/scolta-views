@@ -21,11 +21,11 @@ $pick = fn(array $list) => $list[mt_rand(0, count($list) - 1)];
 $words = explode(' ', 'the of and to a in is that for it as was with be by on not he this are or his from at which but have an they you were her she there been one all we their has would when if so no will more can who out about up said them some could into than its time only other new then two may first any these like now my over such our man me even most made after also did many before must through back years where much your way well down should because each just those people how too little state good very make world still own see men work long here get both between life being under never day same another know while last might us great old year off come since against go came right used take three')
   + explode(' ', 'city river market energy school garden window research policy music country history family project water season village report system station island forest health program industry design coast language bridge museum library harvest storm winter summer valley mountain festival journey kitchen theater signal circuit network orbit planet engine harbor council budget election climate railway');
 
-$sentence = function (int $min, int $max) use ($words, $pick): string {
+// A skew above 1 favours the common words at the front of the list.
+$sentence = function (int $min, int $max, float $skew = 1.5) use ($words): string {
   $out = [];
   for ($i = mt_rand($min, $max); $i > 0; $i--) {
-    // Squaring the uniform draw favours the common words at the front.
-    $out[] = $words[(int) (count($words) * (mt_rand() / mt_getrandmax()) ** 2)];
+    $out[] = $words[(int) (count($words) * (mt_rand() / mt_getrandmax()) ** $skew)];
   }
   return ucfirst(implode(' ', $out));
 };
@@ -107,7 +107,7 @@ for ($n = 1; $n <= $count; $n++) {
   $created = $end - mt_rand(0, 3649) * 86400 + $pick($times);
   Node::create([
     'type' => 'article',
-    'title' => $sentence(3, 8),
+    'title' => $sentence(3, 8, 0.7),
     'uid' => 1,
     'status' => 1,
     'created' => $created,

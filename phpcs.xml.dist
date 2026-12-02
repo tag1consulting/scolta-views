@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<ruleset name="scolta_views">
+  <file>.</file>
+  <arg name="extensions" value="php,module,inc,install,yml"/>
+  <exclude-pattern>node_modules/</exclude-pattern>
+  <exclude-pattern>demo/vendor/</exclude-pattern>
+  <exclude-pattern>demo/web/</exclude-pattern>
+  <rule ref="Drupal"/>
+  <rule ref="DrupalPractice"/>
+</ruleset>
