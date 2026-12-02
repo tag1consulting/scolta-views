@@ -1,0 +1,17 @@
+{
+  "name": "scolta-views",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "e2e": "playwright test"
+  },
+  "jest": {
+    "testMatch": ["<rootDir>/tests/js/**/*.test.js"],
+    "transform": {}
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "jest": "^30.0.0"
+  }
+}
