@@ -24,6 +24,13 @@ class ScoltaIndex implements CacheTagsInvalidatorInterface {
 
   public const VERSION = 1;
 
+  /**
+   * Each dimension's sorted values, per index hash.
+   *
+   * @var array<string, array<string, string[]>>
+   */
+  protected array $values = [];
+
   public function __construct(
     protected ConfigFactoryInterface $configFactory,
     protected FileSystemInterface $fileSystem,
@@ -61,8 +68,10 @@ class ScoltaIndex implements CacheTagsInvalidatorInterface {
   /**
    * Writes the sorts file for the published index if it is missing.
    *
-   * Sorts files of earlier builds are removed: a full build replaces the
-   * whole directory, but an incremental update renames files in place.
+   * After writing one, it removes the sorts files whose pf_meta is gone: a
+   * full build replaces the whole directory, but an incremental update
+   * renames files in place. A sorts file whose pf_meta is still there is
+   * kept, since a build may have published it since this hash was read.
    *
    * @return string|null
    *   The pf_meta hash, or NULL when no index is published.
@@ -74,15 +83,17 @@ class ScoltaIndex implements CacheTagsInvalidatorInterface {
     }
     $dir = $this->directory();
     $path = "$dir/scolta-views.$hash.sorts";
-    if (!file_exists($path)) {
-      $tmp = $this->fileSystem->tempnam($dir, 'scolta-views');
-      file_put_contents($tmp, gzencode(static::encodeSorts($hash, CborDecoder::decodeArtifact("$dir/pagefind.$hash.pf_meta"))));
-      rename($tmp, $path);
-      chmod($path, 0644);
+    if (file_exists($path)) {
+      return $hash;
     }
-    foreach ($this->fileSystem->scanDirectory($dir, '/^scolta-views\..+\.sorts$/', ['recurse' => FALSE]) as $old) {
-      if ($old->uri !== $path) {
-        unlink($old->uri);
+    $tmp = $this->fileSystem->tempnam($dir, 'scolta-views');
+    file_put_contents($tmp, gzencode(static::encodeSorts($hash, CborDecoder::decodeArtifact("$dir/pagefind.$hash.pf_meta"))));
+    rename($tmp, $path);
+    chmod($path, 0644);
+    foreach ($this->fileSystem->scanDirectory($dir, '/^scolta-views\.(.+)\.sorts$/', ['recurse' => FALSE]) as $sorts) {
+      $metaHash = substr($sorts->filename, strlen('scolta-views.'), -strlen('.sorts'));
+      if (!file_exists("$dir/pagefind.$metaHash.pf_meta")) {
+        unlink($sorts->uri);
       }
     }
     return $hash;
@@ -126,22 +137,30 @@ class ScoltaIndex implements CacheTagsInvalidatorInterface {
   /**
    * The values of a filter dimension in the published index, sorted.
    *
-   * Read from the facet file's header line alone.
+   * Read from the facet file's header line alone, once per request.
    *
    * @return string[]
    *   The values, or an empty array when the index or dimension is missing.
    */
   public function values(string $dimension): array {
     $hash = $this->hash();
-    $file = $hash === NULL ? FALSE : @gzopen($this->directory() . '/' . FacetIndexWriter::filename($hash), 'r');
-    if ($file === FALSE) {
+    if ($hash === NULL) {
       return [];
     }
-    $header = json_decode(gzgets($file), TRUE);
-    gzclose($file);
-    $values = array_map('strval', array_column($header['values'][$dimension] ?? [], 0));
-    natcasesort($values);
-    return array_values($values);
+    if (!isset($this->values[$hash])) {
+      $file = @gzopen($this->directory() . '/' . FacetIndexWriter::filename($hash), 'r');
+      if ($file === FALSE) {
+        return [];
+      }
+      $header = json_decode(gzgets($file), TRUE);
+      gzclose($file);
+      $this->values[$hash] = array_map(function (array $values): array {
+        $values = array_map('strval', array_column($values, 0));
+        natcasesort($values);
+        return array_values($values);
+      }, $header['values']);
+    }
+    return $this->values[$hash][$dimension] ?? [];
   }
 
   /**
