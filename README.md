@@ -195,9 +195,9 @@ that is decoding: the facet file holds a fragment hash per article and a
 posting list per value, and the decoder builds all of them before it runs
 the listing. Warm loads still decode both files, so they cost the same main
 thread time. Within one document the decoded files and the listing's
-matching pages are kept, so paging does not decode or filter again; the
-last 200 rows' fragments are kept decoded, and older ones are left to the
-HTTP cache, so memory does not grow with every row a visitor pages past.
+matching pages are kept, so paging does not decode or filter again;
+fragments are left to the HTTP cache, so memory does not grow with every
+row a visitor pages past.
 
 ### 3. Freshness
 
@@ -284,30 +284,6 @@ Views UI, and from `ViewExecutable::validate()`:
 Each message starts with the display's name, `Display "Default":`, and is
 in `docs/screenshots/error-*.png`. The Views UI shows only the first error
 of a save, so a view with several gets them one at a time.
-
-### 8. In-page changes
-
-What a filter, sort or page change inside a loaded Scolta listing does,
-read from `js/scolta-views.js` and `js/listing.js`:
-
-- An exposed form submit is cancelled; the new filters and sort are read
-  from the form, the URL is pushed with the query string the form would
-  have sent, and the listing renders again. A pager link does the same with
-  only the page changed. No request goes to Drupal.
-- The facet and sorts files are fetched and decoded once per document and
-  kept as promises, so a change neither fetches nor decodes them again. The
-  sorts file loads only when a sort applies; the demo view always sorts.
-- A change of filters or sort marks the matching pages again over the whole
-  index (one byte array of a byte per page, plus one counter array per
-  filter) and walks the sort order. A page change with the same filters and
-  sort reuses the last listing's matching pages and only slices them.
-- Every row on the new page is fetched again, one `fetch()` per fragment,
-  gunzipped and parsed; nothing decoded is kept, so a row already on screen
-  or seen before comes from the HTTP cache (the files are immutable) but
-  still costs a request and a decode. Every row element and the pager are
-  rebuilt.
-- A render that is overtaken by a newer one is dropped when its fragments
-  arrive; its fragment requests are not cancelled.
 
 ### Build times and file sizes
 
