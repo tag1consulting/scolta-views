@@ -221,8 +221,8 @@ export function formatDate(value) {
   return new Date(value).toLocaleDateString(undefined, /^\d{4}-\d\d-\d\d$/.test(value) ? { timeZone: 'UTC' } : {});
 }
 
-async function gunzip(url) {
-  const response = await fetch(url);
+async function gunzip(url, signal) {
+  const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`${url}: ${response.status}`);
   }
@@ -260,14 +260,14 @@ function decodeFragment(bytes) {
 const fragments = new Map();
 const keep = 200;
 
-async function fragment(url) {
+async function fragment(url, signal) {
   if (fragments.has(url)) {
     const row = fragments.get(url);
     fragments.delete(url);
     fragments.set(url, row);
     return row;
   }
-  const row = decodeFragment(await gunzip(url));
+  const row = decodeFragment(await gunzip(url, signal));
   fragments.set(url, row);
   if (fragments.size > keep) {
     fragments.delete(fragments.keys().next().value);
@@ -284,10 +284,14 @@ let last = { key: null, pages: null };
  *
  * The facet file always loads; the sorts file only when a sort applies.
  *
+ * @param {AbortSignal} [signal]
+ *   Cancels the fragment requests, for a listing a newer one replaced. The
+ *   index files are shared by every listing and load regardless.
+ *
  * @return {Promise<{total: number, rows: Object[]}>}
  *   The number of matching pages and the fragments of the requested rows.
  */
-export async function run(index, query, offset, limit) {
+export async function run(index, query, offset, limit, signal) {
   const [facets, sorts] = await Promise.all([
     load(`${index.url}scolta.${index.hash}.facets`, decodeFacets),
     query.sort
@@ -301,7 +305,7 @@ export async function run(index, query, offset, limit) {
   performance.mark('scolta-views:computed');
   const rows = await Promise.all(
     [...last.pages.subarray(offset, offset + limit)].map((page) =>
-      fragment(`${index.url}fragment/${facets.ids[page]}.pf_fragment`),
+      fragment(`${index.url}fragment/${facets.ids[page]}.pf_fragment`, signal),
     ),
   );
   return { total: last.pages.length, rows };

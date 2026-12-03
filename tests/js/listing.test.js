@@ -109,4 +109,18 @@ describe('fragments', () => {
     expect(global.fetch).toHaveBeenCalledTimes(3);
   });
 
+  test('aborting a listing cancels its fragment requests', async () => {
+    const index = { url: '/aborted/', hash: 'en_test' };
+    const controller = new AbortController();
+    global.fetch = jest.fn((url, options) => {
+      if (url.endsWith('.facets')) {
+        return respond(url);
+      }
+      controller.abort();
+      return Promise.reject(options?.signal?.reason ?? new Error('not cancelled'));
+    });
+    await expect(run(index, query, 0, 2, controller.signal)).rejects.toThrow('aborted');
+    const fragmentCalls = global.fetch.mock.calls.filter(([url]) => url.endsWith('.pf_fragment'));
+    expect(fragmentCalls.every(([, options]) => options.signal === controller.signal)).toBe(true);
+  });
 });

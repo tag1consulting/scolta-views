@@ -116,9 +116,9 @@ class Listing {
       sort: spec.sort,
       page: spec.pager.page,
     };
-    // Bumped by every render; a render that finishes after a newer one
-    // started is dropped.
-    this.generation = 0;
+    // The running render's; a newer render aborts it, which cancels its
+    // fragment requests and drops its result.
+    this.controller = null;
     this.rows = document.createElement('div');
     this.container.append(this.rows);
     this.empty = container.querySelector('[data-scolta-views-empty]');
@@ -188,19 +188,20 @@ class Listing {
   async render(append = false) {
     const { itemsPerPage, offset, type } = this.spec.pager;
     const { page } = this.state;
-    this.generation += 1;
-    const generation = this.generation;
+    this.controller?.abort();
+    const { signal } = (this.controller = new AbortController());
     this.container.setAttribute('aria-busy', 'true');
     let result;
     try {
-      result = await run(this.spec.index, this.state, offset + page * itemsPerPage, itemsPerPage);
+      result = await run(this.spec.index, this.state, offset + page * itemsPerPage, itemsPerPage, signal);
     } catch (error) {
-      if (generation === this.generation) {
-        this.container.setAttribute('aria-busy', 'false');
+      if (signal.aborted) {
+        return;
       }
+      this.container.setAttribute('aria-busy', 'false');
       throw error;
     }
-    if (generation !== this.generation) {
+    if (signal.aborted) {
       return;
     }
     // With "computed" from the listing and "rendered" below, splits a render
