@@ -116,11 +116,14 @@ class Listing {
       sort: spec.sort,
       page: spec.pager.page,
     };
-    // Bumped by every render; a render that finishes after a newer one
-    // started is dropped.
-    this.generation = 0;
+    // The running render's; a newer render aborts it, which cancels its
+    // fragment requests and drops its result.
+    this.controller = null;
     this.rows = document.createElement('div');
     this.container.append(this.rows);
+    // The element of each row on screen, by page URL, so a row that stays
+    // through a change is kept rather than built again.
+    this.shown = new Map();
     this.empty = container.querySelector('[data-scolta-views-empty]');
     this.form = container
       .closest('.view')
@@ -188,27 +191,34 @@ class Listing {
   async render(append = false) {
     const { itemsPerPage, offset, type } = this.spec.pager;
     const { page } = this.state;
-    this.generation += 1;
-    const generation = this.generation;
+    this.controller?.abort();
+    const { signal } = (this.controller = new AbortController());
     this.container.setAttribute('aria-busy', 'true');
     let result;
     try {
-      result = await run(this.spec.index, this.state, offset + page * itemsPerPage, itemsPerPage);
+      result = await run(this.spec.index, this.state, offset + page * itemsPerPage, itemsPerPage, signal);
     } catch (error) {
-      if (generation === this.generation) {
-        this.container.setAttribute('aria-busy', 'false');
+      if (signal.aborted) {
+        return;
       }
+      this.container.setAttribute('aria-busy', 'false');
       throw error;
     }
-    if (generation !== this.generation) {
+    if (signal.aborted) {
       return;
     }
+    // With "computed" from the listing and "rendered" below, splits a render
+    // into filtering, fetching the rows and building them.
+    performance.mark('scolta-views:fetched');
     const { total, rows } = result;
-    const elements = rows.map((row) => renderRow(row, this.spec.fields));
+    const elements = rows.map((row) => this.shown.get(row.url) ?? renderRow(row, this.spec.fields));
+    const shown = new Map(rows.map((row, i) => [row.url, elements[i]]));
     if (append) {
       this.rows.append(...elements);
+      this.shown = new Map([...this.shown, ...shown]);
     } else {
       this.rows.replaceChildren(...elements);
+      this.shown = shown;
     }
     this.empty.hidden = total > 0;
     this.container.querySelector('.pager')?.remove();

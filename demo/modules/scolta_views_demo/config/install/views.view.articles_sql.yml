@@ -132,6 +132,23 @@ display:
           vid: tags
           limit: true
           hierarchy: false
+        any_tags:
+          id: any_tags
+          table: node__field_tags
+          field: field_tags_target_id
+          plugin_id: taxonomy_index_tid
+          operator: or
+          value: {  }
+          exposed: true
+          expose:
+            operator_id: any_tags_op
+            label: 'Any of tags'
+            identifier: any_tags
+            multiple: true
+          type: select
+          vid: tags
+          limit: true
+          hierarchy: false
         field_category_target_id:
           id: field_category_target_id
           table: node__field_category
@@ -202,6 +219,16 @@ display:
     position: 1
     display_options:
       path: articles-sql
+  page_ajax:
+    id: page_ajax
+    display_title: 'Page, AJAX'
+    display_plugin: page
+    position: 3
+    display_options:
+      path: articles-sql-ajax
+      defaults:
+        use_ajax: false
+      use_ajax: true
   block_1:
     id: block_1
     display_title: 'Latest promoted'
