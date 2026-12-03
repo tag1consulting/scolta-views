@@ -13,12 +13,11 @@ const listing = (page) => page.locator('[data-scolta-views]');
 async function filter(page, path) {
   await page.goto(path);
   const form = page.locator('.views-exposed-form');
-  await form.getByLabel('Tags').selectOption(TAGS.map((label) => ({ label })));
+  await form.getByLabel('Tags', { exact: true }).selectOption(TAGS.map((label) => ({ label })));
   await form.getByLabel('Category').selectOption({ label: CATEGORY });
   await form.getByLabel('Sort by').selectOption({ label: 'Created' });
   await form.getByLabel('Order').selectOption({ label: 'Desc' });
   await form.getByRole('button', { name: 'Apply' }).click();
-  await page.waitForURL(/tags/);
 }
 
 async function logIn(page) {
@@ -29,15 +28,22 @@ async function logIn(page) {
   await page.waitForURL(/\/user\/1/);
 }
 
-test('the Scolta view lists the same rows as the SQL view', async ({ page }) => {
+test('the Scolta view lists the same rows as both SQL views', async ({ page }) => {
   await filter(page, '/articles-sql');
+  await page.waitForURL(/tags/);
   const sql = await page.locator('.views-field-title a').allInnerTexts();
+  expect(sql.length).toBeGreaterThan(0);
   await shot(page, 'articles-sql-filtered');
 
+  // The AJAX display replaces the view in place; the URL is not changed.
+  await filter(page, '/articles-sql-ajax');
+  await expect(page.locator('.views-field-title a')).toHaveText(sql);
+  await shot(page, 'articles-sql-ajax-filtered');
+
   await filter(page, '/articles-scolta');
+  await page.waitForURL(/tags/);
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
   expect(await page.locator('.views-field-title a').allInnerTexts()).toEqual(sql);
-  expect(sql.length).toBeGreaterThan(0);
   await shot(page, 'articles-scolta-filtered');
 });
 
@@ -59,7 +65,7 @@ test('the front page block matches its SQL twin and loads more in place', async 
 test('a numbered page link keeps every chosen tag, so the URL reproduces it', async ({ page, context }) => {
   await page.goto('/articles-scolta');
   const form = page.locator('.views-exposed-form');
-  await form.getByLabel('Tags').selectOption(TAGS.map((label) => ({ label })));
+  await form.getByLabel('Tags', { exact: true }).selectOption(TAGS.map((label) => ({ label })));
   await form.getByRole('button', { name: 'Apply' }).click();
   await page.locator('.pager').getByText('Next ›').click();
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
@@ -86,6 +92,7 @@ test('a cold listing never requests the word index', async ({ page }) => {
   await page.locator('.pager').getByText('Last »').click();
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
   await filter(page, '/articles-scolta');
+  await page.waitForURL(/tags/);
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
 
   expect(wordIndex).toEqual([]);
@@ -99,7 +106,7 @@ test('a cold listing never requests the word index', async ({ page }) => {
   await shot(page, 'request-log', { fullPage: true });
 });
 
-test('the comparison page matches the SQL view row for row', async ({ page }) => {
+test('the comparison page matches both SQL views row for row', async ({ page }) => {
   await page.goto('/scolta-views-compare?random=50&seed=7');
   const summary = page.locator('[data-compare-summary]');
   await expect(summary).toHaveAttribute('data-compare-summary', /pass|fail/);

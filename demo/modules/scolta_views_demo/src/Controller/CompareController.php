@@ -12,10 +12,11 @@ use Drupal\views\Views;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Runs the same listings through the SQL view and the Scolta view.
+ * Runs the same listings through the SQL views and the Scolta view.
  *
- * The SQL rows are computed here; the Scolta rows in the browser, which
- * compares them. ?random=50&seed=7 adds 50 random listings, at most 200.
+ * The rows of the SQL page and its AJAX twin are computed here; the Scolta
+ * rows in the browser, which compares all three. ?random=50&seed=7 adds 50
+ * random listings, at most 200.
  */
 class CompareController extends ControllerBase {
 
@@ -43,7 +44,8 @@ class CompareController extends ControllerBase {
 
     $rows = [];
     foreach ($listings as $i => &$listing) {
-      $listing['sql'] = $this->runSql($listing);
+      $listing['sql'] = $this->runSql($listing, 'page_1');
+      $listing['sqlAjax'] = $this->runSql($listing, 'page_ajax');
       $listing['spec'] = $this->compileScolta($listing);
       $rows[] = [
         $i + 1,
@@ -51,6 +53,7 @@ class CompareController extends ControllerBase {
         $listing['sql']['total'],
         '',
         implode(' ', $listing['sql']['ids']),
+        $listing['sqlAjax'] === $listing['sql'] ? $this->t('same') : implode(' ', $listing['sqlAjax']['ids']),
         '',
         '',
       ];
@@ -71,6 +74,7 @@ class CompareController extends ControllerBase {
           $this->t('SQL total'),
           $this->t('Scolta total'),
           $this->t('SQL node IDs'),
+          $this->t('SQL AJAX node IDs'),
           $this->t('Scolta node IDs'),
           $this->t('Result'),
         ],
@@ -83,7 +87,11 @@ class CompareController extends ControllerBase {
           'scoltaViewsCompare' => [
             'listing' => base_path() . $this->moduleList->getPath('scolta_views') . '/js/listing.js',
             'index' => ['url' => $this->index->url(), 'hash' => $this->index->ensureSortsFile()],
-            'listings' => array_map(fn($listing) => ['spec' => $listing['spec'], 'sql' => $listing['sql']], $listings),
+            'listings' => array_map(fn($listing) => [
+              'spec' => $listing['spec'],
+              'sql' => $listing['sql'],
+              'sqlAjax' => $listing['sqlAjax'],
+            ], $listings),
           ],
         ],
       ],
@@ -154,12 +162,12 @@ class CompareController extends ControllerBase {
   }
 
   /**
-   * Runs the listing through the SQL view.
+   * Runs the listing through a display of the SQL view.
    *
    * @return array{total: int, ids: int[]}
    *   The number of matching nodes and the node IDs on the page.
    */
-  protected function runSql(array $listing): array {
+  protected function runSql(array $listing, string $display): array {
     $tids = fn(string $vid, array $names) => $names ? $this->database
       ->query('SELECT tid FROM {taxonomy_term_field_data} WHERE vid = :vid AND name IN (:names[])', [
         ':vid' => $vid,
@@ -167,8 +175,8 @@ class CompareController extends ControllerBase {
       ])
       ->fetchCol() : [];
     $view = Views::getView('articles_sql');
-    $view->setDisplay('page_1');
-    $view->setHandlerOption('page_1', 'filter', 'field_tags_target_id', 'operator', $listing['operator']);
+    $view->setDisplay($display);
+    $view->setHandlerOption($display, 'filter', 'field_tags_target_id', 'operator', $listing['operator']);
     // "Any of" joins the tags once per match, which lists an article with
     // two of them twice. The view's own "all of" needs no DISTINCT, which
     // is slow on a large table.
