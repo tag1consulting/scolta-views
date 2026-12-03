@@ -7,14 +7,11 @@ namespace Drupal\scolta_views_demo\Hook;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
-use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
  * Makes the SQL views list the same rows as the Scolta index.
  */
 class DemoHooks {
-
-  public function __construct(protected RequestStack $requestStack) {}
 
   /**
    * Implements hook_views_query_alter().
@@ -50,9 +47,8 @@ class DemoHooks {
    */
   #[Hook('ajax_render_alter')]
   public function ajaxRenderAlter(array &$data): void {
-    if ($this->requestStack->getCurrentRequest()?->query->get('view_name') === 'articles_sql') {
-      $data = array_values(array_filter($data, fn($command) => $command['command'] !== 'setBrowserUrl'));
-    }
+    $data = array_values(array_filter($data, fn($command) => $command['command'] !== 'setBrowserUrl'
+      || !str_starts_with(parse_url($command['url'], PHP_URL_PATH), '/articles-sql-ajax')));
   }
 
 }

@@ -173,6 +173,18 @@ test('a change made before the last one\'s rows arrive cancels their requests', 
   expect(cancelled.every((error) => /ABORTED/.test(error))).toBe(true);
 });
 
+test('a tag removed in the AJAX display\'s form is removed from its listing', async ({ page }) => {
+  await page.goto('/articles-sql-ajax');
+  const unfiltered = await page.locator('.views-field-title a').allInnerTexts();
+  const form = () => page.locator('.views-exposed-form');
+  await form().getByLabel('Tags', { exact: true }).selectOption({ label: TAGS[0] });
+  await form().getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.views-field-title a')).not.toHaveText(unfiltered);
+  await form().getByLabel('Tags', { exact: true }).selectOption([]);
+  await form().getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.views-field-title a')).toHaveText(unfiltered);
+});
+
 test('a single any of tags value in the query string is accepted', async ({ page, request }) => {
   await page.goto('/articles-sql');
   const tid = await page.locator('#edit-any-tags option').first().getAttribute('value');
