@@ -106,6 +106,32 @@ test('a cold listing never requests the word index', async ({ page }) => {
   await shot(page, 'request-log', { fullPage: true });
 });
 
+test('a filter change in a loaded listing requests only its new rows', async ({ page }) => {
+  await page.goto('/articles-scolta');
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  const requests = [];
+  page.on('requestfinished', async (request) => {
+    const sizes = await request.sizes();
+    requests.push([request.url().replace(/^https?:\/\/[^/]+/, ''), sizes.responseBodySize]);
+  });
+  const form = page.locator('.views-exposed-form');
+  await form.getByLabel('Tags', { exact: true }).selectOption(TAGS.map((label) => ({ label })));
+  await form.getByRole('button', { name: 'Apply' }).click();
+  await page.waitForURL(/tags/);
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  await expect(listing(page).locator('.views-row')).toHaveCount(20);
+
+  // No page, no facet or sorts file again: only the fragments of new rows.
+  expect(requests.length).toBeGreaterThan(0);
+  expect(requests.every(([url]) => url.endsWith('.pf_fragment'))).toBe(true);
+
+  const rows = requests.map((cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
+  await page.setContent(`<style>body{font:13px monospace}td{padding:1px 12px}</style>
+    <h3>Requests of one in-page filter change on /articles-scolta: two tags, all of</h3>
+    <table><tr><th>URL</th><th>Bytes</th></tr>${rows}</table>`);
+  await shot(page, 'request-log-in-page', { fullPage: true });
+});
+
 test('the comparison page matches both SQL views row for row', async ({ page }) => {
   await page.goto('/scolta-views-compare?random=50&seed=7');
   const summary = page.locator('[data-compare-summary]');

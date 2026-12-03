@@ -195,9 +195,9 @@ that is decoding: the facet file holds a fragment hash per article and a
 posting list per value, and the decoder builds all of them before it runs
 the listing. Warm loads still decode both files, so they cost the same main
 thread time. Within one document the decoded files and the listing's
-matching pages are kept, so paging does not decode or filter again;
-fragments are left to the HTTP cache, so memory does not grow with every
-row a visitor pages past.
+matching pages are kept, so paging does not decode or filter again; the
+last 200 rows' fragments are kept decoded, and older ones are left to the
+HTTP cache, so memory does not grow with every row a visitor pages past.
 
 ### 3. Freshness
 
