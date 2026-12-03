@@ -3,7 +3,9 @@
  * Prints interact.js results as tables: node demo/measure/interact-table.js FILE MODE RUN.
  *
  * MODE is "session" or "alone", RUN 1 or 2. Each cell is the median and,
- * after a slash, the worst of the repetitions, in milliseconds.
+ * after a slash, the worst of the repetitions, in milliseconds. A burst of
+ * changes is timed from its last change, since the user's own clicking
+ * takes the rest.
  */
 
 import { readFileSync } from 'node:fs';
@@ -34,7 +36,8 @@ for (const condition of conditions) {
   row(Array(present.length + 4).fill('---'));
   for (const step of steps) {
     const scolta = pick(condition, 'scolta', step);
-    row([step, ...present.map((view) => cell(pick(condition, view, step))),
+    const key = scolta.some((entry) => 'afterLast' in entry) ? 'afterLast' : 'ms';
+    row([key === 'ms' ? step : `${step}, after the last`, ...present.map((view) => cell(pick(condition, view, step), key)),
       ...['compute', 'fetch', 'build'].map((key) => cell(scolta, key))]);
   }
 }
