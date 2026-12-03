@@ -221,8 +221,8 @@ export function formatDate(value) {
   return new Date(value).toLocaleDateString(undefined, /^\d{4}-\d\d-\d\d$/.test(value) ? { timeZone: 'UTC' } : {});
 }
 
-async function gunzip(url, signal) {
-  const response = await fetch(url, { signal });
+async function gunzip(url) {
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`${url}: ${response.status}`);
   }
@@ -254,27 +254,6 @@ function decodeFragment(bytes) {
   return JSON.parse(text.decode(bytes).slice('pagefind_dcd'.length));
 }
 
-// The decoded fragments of the last rows shown, oldest first, so a row
-// shown again costs neither a request nor a decode. Ten pages of rows at
-// most, so memory does not grow with every row a visitor pages past.
-const fragments = new Map();
-const keep = 200;
-
-async function fragment(url, signal) {
-  if (fragments.has(url)) {
-    const row = fragments.get(url);
-    fragments.delete(url);
-    fragments.set(url, row);
-    return row;
-  }
-  const row = decodeFragment(await gunzip(url, signal));
-  fragments.set(url, row);
-  if (fragments.size > keep) {
-    fragments.delete(fragments.keys().next().value);
-  }
-  return row;
-}
-
 // The last listing's matching pages, so paging through it does not filter
 // and sort the whole index again.
 let last = { key: null, pages: null };
@@ -283,15 +262,13 @@ let last = { key: null, pages: null };
  * Runs a listing against the published index and loads the rows' fragments.
  *
  * The facet file always loads; the sorts file only when a sort applies.
- *
- * @param {AbortSignal} [signal]
- *   Cancels the fragment requests, for a listing a newer one replaced. The
- *   index files are shared by every listing and load regardless.
+ * Fragments are left to the HTTP cache rather than kept decoded, so memory
+ * does not grow with every row a visitor pages past.
  *
  * @return {Promise<{total: number, rows: Object[]}>}
  *   The number of matching pages and the fragments of the requested rows.
  */
-export async function run(index, query, offset, limit, signal) {
+export async function run(index, query, offset, limit) {
   const [facets, sorts] = await Promise.all([
     load(`${index.url}scolta.${index.hash}.facets`, decodeFacets),
     query.sort
@@ -302,10 +279,9 @@ export async function run(index, query, offset, limit, signal) {
   if (last.key !== key) {
     last = { key, pages: ordered(facets, sorts, query) };
   }
-  performance.mark('scolta-views:computed');
   const rows = await Promise.all(
     [...last.pages.subarray(offset, offset + limit)].map((page) =>
-      fragment(`${index.url}fragment/${facets.ids[page]}.pf_fragment`, signal),
+      gunzip(`${index.url}fragment/${facets.ids[page]}.pf_fragment`).then(decodeFragment),
     ),
   );
   return { total: last.pages.length, rows };
