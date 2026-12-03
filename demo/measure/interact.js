@@ -21,11 +21,13 @@
  *
  * Options: --reps=5, --conditions=unthrottled,4G,4G-cpu and
  * --views=scolta,sql-ajax,sql.
+ * It exits non-zero when a step failed or was not measured.
  */
 
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { drush } from './drush.js';
+import { countRequests, totals } from './network.js';
 
 const base = process.env.BASE_URL ?? 'http://localhost:8080';
 const option = (name, fallback) =>
@@ -41,12 +43,12 @@ const paths = { scolta: '/articles-scolta', 'sql-ajax': '/articles-sql-ajax', sq
 const views = option('views', 'scolta,sql-ajax,sql').split(',');
 
 const rows = (sql) => drush('sql:query', sql).split('\n').map((line) => line.split('\t'));
-const [[popular], [second]] = rows("SELECT d.name FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*) DESC, d.tid LIMIT 2");
+const [[popular, popularTid], [second, secondTid]] = rows("SELECT d.name, d.tid FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*) DESC, d.tid LIMIT 2");
 // The category that leaves the most rows once the session has filtered on
 // either tag and on articles that are not promoted.
 const [[category]] = rows(`SELECT c.name FROM node_field_data n
   JOIN node__field_category nc ON nc.entity_id = n.nid JOIN taxonomy_term_field_data c ON c.tid = nc.field_category_target_id
-  WHERE n.promote = 0 AND n.nid IN (SELECT t.entity_id FROM node__field_tags t JOIN taxonomy_term_field_data d ON d.tid = t.field_tags_target_id WHERE d.name IN ('${popular}', '${second}'))
+  WHERE n.promote = 0 AND n.nid IN (SELECT entity_id FROM node__field_tags WHERE field_tags_target_id IN (${Number(popularTid)}, ${Number(secondTid)}))
   GROUP BY c.tid, c.name ORDER BY COUNT(*) DESC LIMIT 1`);
 const burst = rows("SELECT name FROM taxonomy_term_field_data WHERE vid = 'category' ORDER BY tid LIMIT 5").map(([name]) => name);
 const tids = Object.fromEntries(rows("SELECT name, tid FROM taxonomy_term_field_data"));
@@ -63,7 +65,8 @@ const steps = [
   ['sort by title', form({ sort_by: 'title' })],
   ['flip the direction', form({ sort_order: 'ASC' })],
   ['next page', (state) => ({ ...state, page: state.page + 1 })],
-  // Page 200, or the last page when the listing has fewer.
+  // Page 200; the session's filtered listing has fewer, so there it is the
+  // last page (named so below).
   ['jump to page 200', (state, pages) => ({ ...state, page: Math.min(199, pages - 1) })],
   ['clear all filters', form({ tags: [], any: [], category: 'All', promoted: 'All' })],
   ['5 filter changes, 300 ms apart', form({ category: burst.at(-1) })],
@@ -138,36 +141,7 @@ async function open(context, condition, view, state) {
     await session.send('Network.emulateNetworkConditions', condition.network);
   }
   await session.send('Emulation.setCPUThrottlingRate', { rate: condition.cpu });
-  // Every request from the first action on: over the wire, or from the
-  // HTTP cache.
-  const requests = new Map();
-  page.counting = false;
-  page.requests = requests;
-  session.on('Network.requestWillBeSent', (event) => {
-    if (page.counting && !event.request.url.startsWith('data:')) {
-      requests.set(event.requestId, { url: event.request.url, cached: false, bytes: 0 });
-    }
-  });
-  session.on('Network.requestServedFromCache', (event) => {
-    if (requests.has(event.requestId)) {
-      requests.get(event.requestId).cached = true;
-    }
-  });
-  session.on('Network.responseReceived', (event) => {
-    if (requests.has(event.requestId) && (event.response.fromDiskCache || event.response.fromPrefetchCache)) {
-      requests.get(event.requestId).cached = true;
-    }
-  });
-  session.on('Network.dataReceived', (event) => {
-    if (requests.has(event.requestId)) {
-      requests.get(event.requestId).body = (requests.get(event.requestId).body ?? 0) + event.dataLength;
-    }
-  });
-  session.on('Network.loadingFinished', (event) => {
-    if (requests.has(event.requestId)) {
-      requests.get(event.requestId).bytes = event.encodedDataLength;
-    }
-  });
+  page.network = countRequests(session);
   // The AJAX display would send the query string it was loaded with along
   // with every change (see DemoHooks::ajaxRenderAlter()), so it starts bare
   // and reaches the state through its form.
@@ -260,16 +234,20 @@ async function goToPage(page, number) {
 // Takes one step, times it and checks its rows.
 async function step(page, view, name, before, after, answer) {
   await page.evaluate(() => sessionStorage.removeItem('interact'));
-  page.requests.clear();
-  page.counting = true;
+  page.network.requests.clear();
+  page.network.counting = true;
   let retries = 0;
   if (name.startsWith('5 filter')) {
+    // Each change picks a category and clicks Apply 300 ms after the
+    // previous one started, whatever the view is still doing.
+    const started = Date.now();
     for (const [i, category] of burst.entries()) {
+      await page.waitForTimeout(Math.max(0, started + 300 * i - Date.now()));
       // The SQL page may be replaced while its form is filled in; the user
       // fills in the new one.
       for (;;) {
         try {
-          await setForm(page, { ...before, category, page: 0 });
+          await page.locator('.views-exposed-form').getByLabel('Category', { exact: true }).selectOption({ label: category });
           await apply(page);
           break;
         }
@@ -278,9 +256,6 @@ async function step(page, view, name, before, after, answer) {
             throw error;
           }
         }
-      }
-      if (i < burst.length - 1) {
-        await page.waitForTimeout(300);
       }
     }
   }
@@ -306,7 +281,7 @@ async function step(page, view, name, before, after, answer) {
     retries += 1;
     await apply(page);
   }
-  page.counting = false;
+  page.network.counting = false;
   const marks = await page.evaluate(() => {
     const at = (name) => performance.getEntriesByName(name).map((mark) => performance.timeOrigin + mark.startTime);
     const ajax = performance.getEntriesByType('resource').filter((entry) => entry.name.includes('/views/ajax'));
@@ -321,8 +296,12 @@ async function step(page, view, name, before, after, answer) {
   const first = actions[0];
   const last = actions.at(-1);
   const latest = (list) => list.filter((time) => time > last).at(-1);
-  const result = { retries };
-  const since = (end) => (actions.length > 1 ? { afterLast: Math.round(end - last) } : {});
+  const result = { retries, page: after.page };
+  // For a burst, when each click came after the first, and the time from
+  // the last one.
+  const since = (end) => (actions.length > 1
+    ? { clicks: actions.map((time) => Math.round(time - first)), afterLast: Math.round(end - last) }
+    : {});
   if (view === 'scolta') {
     const end = latest(marks.rendered);
     const computed = marks.computed.filter((time) => time > last && time <= end).at(-1);
@@ -341,12 +320,7 @@ async function step(page, view, name, before, after, answer) {
       result.response = latest(marks.response) - last;
     }
   }
-  const sum = (list, key) => list.reduce((total, request) => total + (request[key] ?? 0), 0);
-  const requests = [...page.requests.values()];
-  const wire = requests.filter((request) => !request.cached);
-  const cache = requests.filter((request) => request.cached);
-  result.wire = { requests: wire.length, bytes: sum(wire, 'bytes') };
-  result.cache = { requests: cache.length, bytes: sum(cache, 'body') };
+  Object.assign(result, totals(page.network));
   for (const key of ['ms', 'compute', 'fetch', 'build', 'response']) {
     if (key in result) {
       result[key] = Math.round(result[key]);
@@ -355,17 +329,10 @@ async function step(page, view, name, before, after, answer) {
   return result;
 }
 
-drush('config:set', 'views.view.articles_sql', 'display.default.display_options.cache.type', 'none', '-y');
-drush('config:set', 'views.view.articles_scolta', 'display.default.display_options.cache.type', 'none', '-y');
-// The page cache would answer a repeated query without running the view.
-drush('pm:uninstall', 'page_cache', '-y');
-drush('cache:rebuild');
-
-const browser = await chromium.launch();
 const out = process.argv.at(-1).endsWith('.json') ? process.argv.at(-1) : null;
 const results = [];
-// Records a step, or the error that stopped it; written as it goes, so an
-// interrupted run keeps what it measured.
+const save = () => out && writeFileSync(out, JSON.stringify(results, null, 1));
+// Records a step, or the error that stopped it.
 async function record(entry, page, plan) {
   try {
     Object.assign(entry, await step(page, entry.view, plan.name, plan.before, plan.after, plan.answer));
@@ -375,25 +342,37 @@ async function record(entry, page, plan) {
   }
   results.push(entry);
   console.log(JSON.stringify(entry));
-  if (out) {
-    writeFileSync(out, JSON.stringify(results, null, 1));
-  }
   return !entry.error;
 }
+
+// The settings this run changes, to put back as they were.
+const cacheKey = 'display.default.display_options.cache.type';
+const original = Object.fromEntries(['articles_sql', 'articles_scolta'].map((view) =>
+  [view, drush('php:eval', `echo \\Drupal::config('views.view.${view}')->get('${cacheKey}');`)]));
+const pageCache = drush('php:eval', "echo (int) \\Drupal::moduleHandler()->moduleExists('page_cache');") === '1';
+let browser;
 try {
+  Object.keys(original).forEach((view) => drush('config:set', `views.view.${view}`, cacheKey, 'none', '-y'));
+  // The page cache would answer a repeated query without running the view.
+  if (pageCache) {
+    drush('pm:uninstall', 'page_cache', '-y');
+  }
+  drush('cache:rebuild');
+  browser = await chromium.launch();
+
   // The state before each step and the one it leads to.
   const plan = [];
   let state = start;
   for (const [name, next] of steps) {
     const { pages } = await reference(browser, state);
     const after = next(state, pages);
-    plan.push({ name, before: state, after, pages });
+    plan.push({ name: name === 'jump to page 200' && after.page !== 199 ? 'jump to the last page' : name, before: state, after, pages });
     state = after;
   }
   // On its own, the jump starts from the listing as it first loads, which
   // has 200 pages.
-  const alone = plan.map((entry) => (entry.name === 'jump to page 200'
-    ? { ...entry, before: start, after: { ...start, page: Math.min(199, plan[0].pages - 1) } }
+  const alone = plan.map((entry, i) => (steps[i][0] === 'jump to page 200'
+    ? { ...entry, name: steps[i][0], before: start, after: { ...start, page: Math.min(199, plan[0].pages - 1) } }
     : entry));
   for (const entry of [...plan, ...alone]) {
     entry.answer = await reference(browser, entry.after);
@@ -424,11 +403,21 @@ try {
         }
       }
     }
+    save();
   }
 }
 finally {
-  await browser.close();
-  drush('pm:install', 'page_cache', '-y');
-  drush('config:set', 'views.view.articles_sql', 'display.default.display_options.cache.type', 'tag', '-y');
-  drush('config:set', 'views.view.articles_scolta', 'display.default.display_options.cache.type', 'tag', '-y');
+  save();
+  await browser?.close();
+  if (pageCache) {
+    drush('pm:install', 'page_cache', '-y');
+  }
+  Object.entries(original).forEach(([view, type]) => drush('config:set', `views.view.${view}`, cacheKey, type, '-y'));
+}
+// Every step must have been measured and must have listed the right rows.
+const failed = results.filter((entry) => entry.error);
+const planned = reps * Object.keys(conditions).length * views.length * steps.length * 4;
+if (failed.length || results.length !== planned) {
+  console.error(`${failed.length} steps failed; ${results.length} of ${planned} measured.`);
+  process.exitCode = 1;
 }
