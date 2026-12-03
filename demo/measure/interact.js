@@ -273,12 +273,14 @@ async function step(page, view, name, before, after, answer) {
     if (await ids(page) === answer.ids) {
       break;
     }
-    // Drupal ignores a click on Apply while the view's last request runs;
-    // the user clicks again.
+    // Drupal ignores a click on Apply while the view's last request runs,
+    // and its response replaces the form with the values it was sent: the
+    // user makes the last choice again.
     if (view !== 'sql-ajax' || retries === 3) {
       throw new Error(`${view}, ${name}: rows differ from the SQL page's\n${await ids(page)}\n${answer.ids}`);
     }
     retries += 1;
+    await setForm(page, after);
     await apply(page);
   }
   page.network.counting = false;
