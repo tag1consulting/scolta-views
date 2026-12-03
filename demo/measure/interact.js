@@ -195,7 +195,8 @@ const settled = {
     && performance.getEntriesByName('scolta-views:rendered').some((mark) => performance.timeOrigin + mark.startTime > after),
   'sql-ajax': (after) => !window.jQuery.active
     && performance.getEntriesByName('interact:rows').some((mark) => performance.timeOrigin + mark.startTime > after),
-  sql: (after) => performance.timeOrigin > after && document.readyState === 'complete'
+  // A page a link opened can start at the very time of the click.
+  sql: (after) => performance.timeOrigin >= after && document.readyState === 'complete'
     && performance.getEntriesByName('interact:rows').length > 0,
 };
 
