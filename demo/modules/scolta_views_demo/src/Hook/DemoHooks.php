@@ -9,7 +9,7 @@ use Drupal\views\Plugin\views\query\QueryPluginBase;
 use Drupal\views\ViewExecutable;
 
 /**
- * Makes the SQL view list the same rows as the Scolta index.
+ * Makes the SQL views list the same rows as the Scolta index.
  */
 class DemoHooks {
 
@@ -33,6 +33,20 @@ class DemoHooks {
         $query->options['distinct'] = TRUE;
       }
     }
+  }
+
+  /**
+   * Implements hook_ajax_render_alter().
+   *
+   * Views AJAX sends the address bar's query string with every request and
+   * leaves out only the names of the form's input elements, not its selects.
+   * Once a change has put the tags in the URL, removing one in the form does
+   * not remove it from the request. Leaving the URL alone keeps the AJAX
+   * display's rows right.
+   */
+  #[Hook('ajax_render_alter')]
+  public function ajaxRenderAlter(array &$data): void {
+    $data = array_values(array_filter($data, fn($command) => $command['command'] !== 'setBrowserUrl'));
   }
 
 }
