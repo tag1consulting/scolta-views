@@ -88,3 +88,25 @@ test('a failed fetch is retried by the next run', async () => {
   await expect(run(index, query, 0, 0)).resolves.toEqual({ total: 4, rows: [] });
   expect(global.fetch).toHaveBeenCalledTimes(2);
 });
+
+describe('fragments', () => {
+  const query = { filters: [{ dimension: 'tags', operator: 'and', values: ['red', 'blue'] }], sort: null };
+  const respond = (url) => {
+    const body = url.endsWith('.facets')
+      ? facetBytes
+      : new TextEncoder().encode(`pagefind_dcd${JSON.stringify({ url: url.split('/').pop() })}`);
+    return Promise.resolve(new Response(gzipSync(body)));
+  };
+
+  test('a row shown again is neither fetched nor decoded again', async () => {
+    const index = { url: '/again/', hash: 'en_test' };
+    global.fetch = jest.fn(respond);
+    const first = await run(index, query, 0, 2);
+    const again = await run(index, query, 0, 2);
+    expect(again).toEqual(first);
+    expect(first.rows.map((row) => row.url)).toEqual(['en_page1.pf_fragment', 'en_page3.pf_fragment']);
+    // The facet file and the two fragments, once each.
+    expect(global.fetch).toHaveBeenCalledTimes(3);
+  });
+
+});

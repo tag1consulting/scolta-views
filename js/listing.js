@@ -254,6 +254,27 @@ function decodeFragment(bytes) {
   return JSON.parse(text.decode(bytes).slice('pagefind_dcd'.length));
 }
 
+// The decoded fragments of the last rows shown, oldest first, so a row
+// shown again costs neither a request nor a decode. Ten pages of rows at
+// most, so memory does not grow with every row a visitor pages past.
+const fragments = new Map();
+const keep = 200;
+
+async function fragment(url) {
+  if (fragments.has(url)) {
+    const row = fragments.get(url);
+    fragments.delete(url);
+    fragments.set(url, row);
+    return row;
+  }
+  const row = decodeFragment(await gunzip(url));
+  fragments.set(url, row);
+  if (fragments.size > keep) {
+    fragments.delete(fragments.keys().next().value);
+  }
+  return row;
+}
+
 // The last listing's matching pages, so paging through it does not filter
 // and sort the whole index again.
 let last = { key: null, pages: null };
@@ -262,8 +283,6 @@ let last = { key: null, pages: null };
  * Runs a listing against the published index and loads the rows' fragments.
  *
  * The facet file always loads; the sorts file only when a sort applies.
- * Fragments are left to the HTTP cache rather than kept decoded, so memory
- * does not grow with every row a visitor pages past.
  *
  * @return {Promise<{total: number, rows: Object[]}>}
  *   The number of matching pages and the fragments of the requested rows.
@@ -282,7 +301,7 @@ export async function run(index, query, offset, limit) {
   performance.mark('scolta-views:computed');
   const rows = await Promise.all(
     [...last.pages.subarray(offset, offset + limit)].map((page) =>
-      gunzip(`${index.url}fragment/${facets.ids[page]}.pf_fragment`).then(decodeFragment),
+      fragment(`${index.url}fragment/${facets.ids[page]}.pf_fragment`),
     ),
   );
   return { total: last.pages.length, rows };
