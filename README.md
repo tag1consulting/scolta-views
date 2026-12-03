@@ -287,27 +287,214 @@ of a save, so a view with several gets them one at a time.
 
 ### 8. In-page changes
 
-What a filter, sort or page change inside a loaded Scolta listing does,
-read from `js/scolta-views.js` and `js/listing.js`:
+A visitor who has the listing open and changes a filter, the sort or the
+page. In the Scolta view, from `js/scolta-views.js` and `js/listing.js`:
 
-- An exposed form submit is cancelled; the new filters and sort are read
+- The exposed form's submit is cancelled; the filters and sort are read
   from the form, the URL is pushed with the query string the form would
-  have sent, and the listing renders again. A pager link does the same with
-  only the page changed. No request goes to Drupal.
+  have sent, and the listing renders again. A pager link does the same for
+  the page. No request goes to Drupal.
 - The facet and sorts files are fetched and decoded once per document and
-  kept as promises, so a change neither fetches nor decodes them again. The
-  sorts file loads only when a sort applies; the demo view always sorts.
+  kept, so a change neither fetches nor decodes them again.
 - A change of filters or sort marks the matching pages again over the whole
-  index (one byte array of a byte per page, plus one counter array per
-  filter) and walks the sort order. A page change with the same filters and
-  sort reuses the last listing's matching pages and only slices them.
-- Every row on the new page is fetched again, one `fetch()` per fragment,
-  gunzipped and parsed; nothing decoded is kept, so a row already on screen
-  or seen before comes from the HTTP cache (the files are immutable) but
-  still costs a request and a decode. Every row element and the pager are
-  rebuilt.
-- A render that is overtaken by a newer one is dropped when its fragments
-  arrive; its fragment requests are not cancelled.
+  index (an array of a byte per page, a counter array per filter) and walks
+  the sort order; this is the compute part below. A page change with the
+  same filters and sort only slices the last result.
+- Each row on the new page needs its fragment. The last 200 rows shown are
+  kept decoded; any other is fetched, from the HTTP cache if it was fetched
+  before, and decoded. Then the rows and the pager are rebuilt.
+- A render that a newer change replaces is aborted, with its fragment
+  requests.
+
+The last two points are fixes this measurement led to (below).
+
+`demo/measure/interact.js` takes eleven steps through three views:
+`/articles-scolta`; `/articles-sql-ajax`, the SQL view's display with "Use
+AJAX" on, which replaces the listing in place; and `/articles-sql`, which
+submits and loads a new page. Both SQL displays run their query every time
+(Views caching off, page cache uninstalled for the run, so the dynamic page
+cache finds them uncacheable). A step is timed from the click on Apply or
+on a pager link, recorded by the page, to a mark the page sets once the new
+rows are in the document: `scolta-views:rendered`, the AJAX response's
+rows inserted, or the new page's rows parsed. Every step's node IDs are
+checked against the SQL page's for the same query; all matched. Three of
+the 660 SQL page steps at 5,000 were lost to a bug in the script's wait,
+since fixed, so those cells have four repetitions. The steps,
+from the listing as it first loads (newest first, no filter):
+
+1. the most used tag; 2. the second, all of; 3. both moved to "Any of
+   tags"; 4. the category with the most rows left; 5. promoted set to "No",
+   which keeps nine rows in ten so that the paging steps have pages; 6. sort
+   by title (the order stays descending); 7. ascending; 8. next page;
+   9. page 200; 10. clear every filter (the sort stays); 11. five category
+   changes 300 ms apart.
+
+They run in that order in one page ("session"), and each on its own from a
+fresh load of the listing it starts from, in a new browser context
+("alone"). Each is then repeated in a second page of the same context, so
+that its fragments come from the HTTP cache. Five repetitions at each
+condition; cells are the median and, in brackets, the worst, in
+milliseconds. "4G" is 9 Mbps and 170 ms latency; the third condition adds a
+four times slower CPU.
+
+Two things in the demo had to change for a fair rival. Its nginx now
+compresses pages and AJAX responses, as any production server does;
+without that each SQL response was 400 KB, most of it the two 2,000-option
+tag selects. (The speed tables above were measured before; compression
+would lower the SQL page's 4G times there.) And Views AJAX in Drupal 11
+sends the address bar's query string with every request, leaving out only
+the names of the form's `<input>` elements: once a change has put
+`tags[0]=…` in the URL, removing that tag from the multiple select does not
+remove it from the request, and the listing stays filtered. The demo drops
+the `setBrowserUrl` command for its AJAX display, so the URL does not
+change, and the script reaches each starting state through the form.
+
+"Page 200" in the session is the listing's last page, page 4 at 5,000 and
+page 50 at 100,000, whose rows were already on screen at the top of the
+title Z to A sort; on its own it is page 200 of the unfiltered listing.
+
+At 100,000 articles, session:
+
+| | Scolta unthrottled | SQL AJAX unthrottled | SQL page unthrottled | Scolta 4G | SQL AJAX 4G | SQL page 4G | Scolta 4G, CPU ×4 | SQL AJAX 4G, CPU ×4 | SQL page 4G, CPU ×4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| add a popular tag | 23 (26) | 152 (157) | 171 (173) | 543 (547) | 241 (285) | 257 (259) | 562 (569) | 291 (300) | 405 (477) |
+| add a second tag, all of | 19 (23) | 177 (180) | 189 (195) | 541 (546) | 233 (317) | 248 (255) | 557 (559) | 268 (271) | 411 (489) |
+| switch the tags to any of | 18 (19) | 746 (748) | 797 (812) | 192 (194) | 784 (935) | 802 (962) | 207 (212) | 801 (823) | 963 (1,080) |
+| change category | 17 (19) | 137 (140) | 152 (159) | 723 (730) | 230 (236) | 247 (261) | 733 (743) | 269 (274) | 397 (485) |
+| toggle promoted | 17 (23) | 138 (142) | 154 (162) | 188 (192) | 239 (242) | 247 (250) | 205 (207) | 269 (272) | 392 (484) |
+| sort by title | 20 (23) | 133 (144) | 153 (156) | 720 (723) | 234 (239) | 230 (247) | 737 (741) | 267 (271) | 399 (535) |
+| flip the direction | 18 (24) | 137 (141) | 155 (165) | 549 (551) | 236 (240) | 247 (253) | 564 (566) | 272 (275) | 252 (378) |
+| next page | 21 (23) | 141 (143) | 132 (139) | 722 (725) | 237 (239) | 225 (230) | 727 (739) | 267 (276) | 397 (489) |
+| jump to page 200 | 1 (2) | 126 (133) | 131 (132) | 3 (3) | 234 (237) | 236 (241) | 7 (8) | 268 (275) | 374 (442) |
+| clear all filters | 19 (24) | 239 (241) | 248 (262) | 714 (720) | 270 (276) | 271 (281) | 732 (737) | 292 (344) | 277 (613) |
+| 5 filter changes, 300 ms apart, after the last | 17 (25) | 138 (141) | 147 (149) | 724 (742) | 236 (241) | 247 (249) | 733 (736) | 266 (272) | 380 (405) |
+
+At 100,000 articles, each step on its own:
+
+| | Scolta unthrottled | SQL AJAX unthrottled | SQL page unthrottled | Scolta 4G | SQL AJAX 4G | SQL page 4G | Scolta 4G, CPU ×4 | SQL AJAX 4G, CPU ×4 | SQL page 4G, CPU ×4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| add a popular tag | 22 (29) | 143 (151) | 173 (178) | 541 (555) | 242 (244) | 254 (266) | 560 (564) | 290 (297) | 411 (417) |
+| add a second tag, all of | 23 (27) | 169 (173) | 191 (196) | 545 (548) | 235 (240) | 248 (262) | 559 (564) | 266 (268) | 402 (415) |
+| switch the tags to any of | 26 (30) | 735 (751) | 814 (822) | 551 (563) | 755 (790) | 815 (826) | 568 (576) | 800 (836) | 1,018 (1,080) |
+| change category | 24 (30) | 137 (139) | 165 (168) | 720 (721) | 237 (240) | 253 (259) | 736 (740) | 268 (296) | 409 (418) |
+| toggle promoted | 22 (26) | 134 (136) | 164 (174) | 190 (191) | 235 (240) | 247 (250) | 208 (215) | 270 (271) | 394 (397) |
+| sort by title | 24 (40) | 133 (136) | 159 (165) | 719 (731) | 239 (248) | 257 (262) | 733 (750) | 267 (278) | 397 (400) |
+| flip the direction | 29 (30) | 133 (138) | 160 (163) | 718 (727) | 239 (255) | 254 (260) | 735 (746) | 268 (275) | 403 (405) |
+| next page | 26 (30) | 139 (141) | 135 (141) | 719 (723) | 236 (255) | 232 (235) | 718 (727) | 287 (298) | 382 (395) |
+| jump to page 200 | 28 (35) | 138 (141) | 140 (157) | 722 (735) | 242 (248) | 231 (238) | 724 (726) | 277 (294) | 386 (395) |
+| clear all filters | 24 (27) | 235 (240) | 255 (259) | 714 (726) | 272 (333) | 276 (296) | 730 (735) | 288 (304) | 424 (432) |
+| 5 filter changes, 300 ms apart, after the last | 19 (20) | 138 (142) | 153 (156) | 727 (734) | 231 (239) | 255 (273) | 737 (742) | 268 (280) | 392 (410) |
+
+Where the Scolta time goes at 100,000, session: compute is from the click
+to the matching pages ordered and sliced, fetch is the fragments, build is
+the rows and pager in the DOM. The last column is the same step in the
+second page, with every fragment in the HTTP cache.
+
+| | unthrottled: compute / fetch / build | 4G: compute / fetch / build | 4G, CPU ×4: compute / fetch / build | 4G, rows cached by a first run |
+| --- | --- | --- | --- | --- |
+| add a popular tag | 6 / 17 / 0 | 6 / 536 / 1 | 24 / 536 / 2 | 23 (24) |
+| add a second tag, all of | 5 / 14 / 0 | 5 / 535 / 1 | 20 / 535 / 2 | 19 (21) |
+| switch the tags to any of | 5 / 13 / 0 | 5 / 185 / 1 | 21 / 184 / 2 | 17 (21) |
+| change category | 4 / 13 / 0 | 5 / 718 / 1 | 19 / 714 / 2 | 20 (23) |
+| toggle promoted | 5 / 11 / 0 | 5 / 182 / 1 | 22 / 182 / 2 | 17 (24) |
+| sort by title | 6 / 14 / 0 | 6 / 713 / 1 | 23 / 713 / 2 | 19 (20) |
+| flip the direction | 5 / 12 / 0 | 5 / 543 / 1 | 21 / 540 / 2 | 19 (21) |
+| next page | 1 / 18 / 3 | 1 / 714 / 8 | 2 / 714 / 11 | 21 (25) |
+| jump to page 200 | 1 / 0 / 1 | 1 / 0 / 2 | 2 / 0 / 5 | 2 (2) |
+| clear all filters | 4 / 15 / 0 | 4 / 708 / 1 | 17 / 713 / 2 | 22 (26) |
+| 5 filter changes, 300 ms apart, after the last | 4 / 13 / 0 | 4 / 718 / 2 | 17 / 715 / 2 | 17 (18) |
+
+At 5,000 articles, session:
+
+| | Scolta unthrottled | SQL AJAX unthrottled | SQL page unthrottled | Scolta 4G | SQL AJAX 4G | SQL page 4G | Scolta 4G, CPU ×4 | SQL AJAX 4G, CPU ×4 | SQL page 4G, CPU ×4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| add a popular tag | 24 (28) | 145 (249) | 150 (172) | 541 (543) | 239 (256) | 253 (259) | 536 (548) | 296 (350) | 400 (475) |
+| add a second tag, all of | 19 (148) | 135 (311) | 147 (169) | 540 (543) | 237 (245) | 242 (249) | 538 (544) | 270 (315) | 403 (409) |
+| switch the tags to any of | 16 (23) | 148 (284) | 163 (201) | 181 (184) | 236 (240) | 244 (248) | 183 (186) | 269 (322) | 366 (413) |
+| change category | 19 (40) | 131 (250) | 142 (194) | 538 (543) | 237 (258) | 246 (253) | 541 (544) | 273 (317) | 257 (396) |
+| toggle promoted | 17 (24) | 131 (201) | 144 (223) | 181 (183) | 234 (237) | 251 (256) | 190 (193) | 269 (316) | 408 (509) |
+| sort by title | 20 (33) | 130 (255) | 157 (171) | 535 (542) | 232 (286) | 251 (253) | 544 (552) | 270 (327) | 402 (550) |
+| flip the direction | 19 (22) | 128 (283) | 148 (175) | 536 (542) | 235 (259) | 239 (244) | 544 (551) | 270 (316) | 337 (514) |
+| next page | 22 (25) | 130 (249) | 138 (149) | 366 (374) | 237 (259) | 229 (238) | 377 (381) | 279 (321) | 328 (581) |
+| jump to page 200 | 1 (2) | 123 (261) | 136 (152) | 3 (4) | 235 (239) | 227 (235) | 6 (9) | 278 (310) | 334 (510) |
+| clear all filters | 19 (33) | 136 (262) | 146 (167) | 718 (727) | 241 (259) | 242 (252) | 716 (717) | 275 (325) | 415 (533) |
+| 5 filter changes, 300 ms apart, after the last | 19 (79) | 132 (296) | 147 (184) | 734 (742) | 239 (287) | 238 (241) | 734 (738) | 271 (332) | 411 (523) |
+
+At 5,000 articles, each step on its own:
+
+| | Scolta unthrottled | SQL AJAX unthrottled | SQL page unthrottled | Scolta 4G | SQL AJAX 4G | SQL page 4G | Scolta 4G, CPU ×4 | SQL AJAX 4G, CPU ×4 | SQL page 4G, CPU ×4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| add a popular tag | 22 (33) | 143 (283) | 151 (193) | 543 (546) | 239 (275) | 258 (263) | 543 (549) | 306 (362) | 402 (587) |
+| add a second tag, all of | 23 (35) | 132 (225) | 148 (190) | 539 (541) | 235 (276) | 252 (257) | 542 (550) | 274 (326) | 404 (665) |
+| switch the tags to any of | 24 (24) | 137 (212) | 156 (184) | 539 (543) | 237 (242) | 251 (255) | 546 (546) | 311 (322) | 392 (595) |
+| change category | 24 (28) | 163 (291) | 152 (162) | 718 (723) | 231 (246) | 249 (297) | 720 (726) | 283 (313) | 401 (596) |
+| toggle promoted | 20 (27) | 182 (222) | 152 (155) | 186 (188) | 234 (240) | 254 (259) | 189 (196) | 271 (309) | 399 (668) |
+| sort by title | 24 (35) | 167 (219) | 154 (180) | 537 (543) | 234 (285) | 260 (265) | 538 (543) | 277 (300) | 399 (627) |
+| flip the direction | 30 (76) | 185 (221) | 146 (164) | 713 (722) | 237 (241) | 251 (257) | 727 (728) | 273 (288) | 404 (656) |
+| next page | 36 (38) | 193 (250) | 133 (152) | 722 (728) | 238 (240) | 234 (239) | 722 (740) | 296 (318) | 379 (555) |
+| jump to page 200 | 30 (36) | 185 (212) | 131 (141) | 723 (724) | 238 (240) | 228 (239) | 724 (740) | 286 (363) | 382 (501) |
+| clear all filters | 25 (36) | 184 (238) | 161 (195) | 711 (721) | 236 (245) | 258 (262) | 720 (738) | 277 (305) | 410 (649) |
+| 5 filter changes, 300 ms apart, after the last | 24 (32) | 220 (265) | 162 (187) | 726 (733) | 236 (238) | 239 (251) | 717 (737) | 268 (311) | 400 (485) |
+
+| | unthrottled: compute / fetch / build | 4G: compute / fetch / build | 4G, CPU ×4: compute / fetch / build | 4G, rows cached by a first run |
+| --- | --- | --- | --- | --- |
+| add a popular tag | 2 / 21 / 0 | 2 / 538 / 1 | 7 / 528 / 2 | 24 (25) |
+| add a second tag, all of | 1 / 17 / 0 | 1 / 538 / 1 | 4 / 532 / 2 | 17 (21) |
+| switch the tags to any of | 1 / 15 / 0 | 1 / 178 / 1 | 4 / 177 / 2 | 16 (16) |
+| change category | 1 / 17 / 0 | 1 / 536 / 1 | 4 / 535 / 2 | 23 (26) |
+| toggle promoted | 1 / 15 / 0 | 1 / 179 / 1 | 5 / 184 / 2 | 16 (17) |
+| sort by title | 1 / 19 / 0 | 1 / 533 / 1 | 5 / 537 / 2 | 18 (23) |
+| flip the direction | 1 / 17 / 0 | 1 / 535 / 1 | 5 / 537 / 2 | 19 (24) |
+| next page | 1 / 19 / 3 | 1 / 359 / 6 | 2 / 363 / 12 | 18 (22) |
+| jump to page 200 | 0 / 0 / 1 | 1 / 0 / 2 | 2 / 0 / 4 | 2 (2) |
+| clear all filters | 1 / 17 / 0 | 1 / 716 / 1 | 4 / 710 / 2 | 17 (23) |
+| 5 filter changes, 300 ms apart, after the last | 1 / 18 / 0 | 1 / 732 / 1 | 4 / 729 / 2 | 22 (23) |
+
+Per step the Scolta view fetches one fragment of about 1.3 KB per new row
+(20–26 KB for a full page) and nothing else; the AJAX view one gzipped
+response of about 38 KB, most of it the form; the SQL page one page of
+37 KB, with its seven CSS and JavaScript files from the HTTP cache. The
+raw results are `docs/measurements/*-interact.json`, and
+`demo/measure/interact-table.js` prints them as tables.
+
+**Fixes.** The first runs, with the code before the fixes, are in
+`docs/measurements/*-interact-before-fixes.json`.
+
+- *Rows shown again were fetched and decoded again.* Every render fetched
+  all its fragments, from the HTTP cache when it had them. The last 200
+  rows are now kept decoded (`39c1665`). On 4G at 100,000, session: the
+  jump whose rows were on screen 14 → 3 ms (unthrottled 16 → 1); with CPU
+  ×4, 21 → 7. A change that keeps some rows now fetches only the others;
+  a page reload still empties the cache.
+- *A replaced render kept its fragment requests.* A change made before the
+  last one's rows arrived queued its requests behind the old ones on the
+  six connections. They are now aborted (`080b734`). Five changes 300 ms
+  apart, time after the last: 4G at 100,000 1,362 → 724 ms in the session
+  and 1,527 → 727 on its own; at 5,000 1,569 → 734; wire bytes 119 → 67 KB
+  and 128 → 63 KB.
+
+Neither the facet nor the sorts file was fetched or decoded again by any
+step (see [the request log of one change](docs/screenshots/request-log-in-page.png)),
+and compute is small: 4–6 ms at 100,000 unthrottled, 17–24 ms with the
+CPU four times slower, 1–2 and 4–7 ms at 5,000.
+
+**Where it wins and loses.** Unthrottled the Scolta view answers a change
+in 16–30 ms against 125–250 ms for the SQL views (750–800 for "any of" at
+100,000), and when every row it needs is already loaded it wins on any
+network: 2–60 ms. On 4G it loses whenever the rows are new, and the cost is
+round trips, not bytes: the demo serves HTTP/1.1, six connections at 170 ms
+each, so 1–6 new rows take about 185 ms, 7–12 about 365, 13–18 about 545
+and 19–20 about 720, while SQL AJAX takes 230–270 ms and the SQL page
+225–270 whatever the step. At 100,000 on 4G a filter change with a full
+page of new rows takes 720 ms against 235 for AJAX, three times as long;
+one that keeps most rows (promoted, 3 new) 188 against 239. It wins
+outright on "any of" tags at 100,000, 192 ms in the session and 551 on its
+own against 755–815 for both SQL views, which need DISTINCT there. With
+the CPU four times slower the SQL page slows to 250–1,080 ms and AJAX to
+266–823, while Scolta's compute grows from 5 to about 20 ms; the ranking
+stays. The index size hardly matters: 5,000 and 100,000 differ by 4 ms of
+compute. Fewer round trips would change the result: HTTP/2, or the
+fragments of a listing page in one request.
 
 ### Build times and file sizes
 
@@ -331,6 +518,9 @@ listing faster belongs in scolta-php and scolta-drupal:
 
 - A sorts artifact written by the index build, so no module re-encodes
   pf_meta, and split per field so a listing loads only the sort it uses.
+- Fragments grouped so that a listing page loads its rows in one request
+  or a few: on 4G over HTTP/1.1 an in-page change costs a 180 ms round trip
+  per six new rows, three times the SQL view's time for a full page.
 - Facet postings split per dimension, so a listing fetches what it filters
   on rather than every dimension and every page's fragment hash.
 - Multiple value reference fields mapped as one filter value per label.
