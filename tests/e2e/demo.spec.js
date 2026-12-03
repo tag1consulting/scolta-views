@@ -106,30 +106,81 @@ test('a cold listing never requests the word index', async ({ page }) => {
   await shot(page, 'request-log', { fullPage: true });
 });
 
-test('a filter change in a loaded listing requests only its new rows', async ({ page }) => {
+test('a filter change in a loaded listing fetches and builds only its new rows', async ({ page }) => {
+  const before = [];
+  page.on('request', (request) => before.push(request.url()));
   await page.goto('/articles-scolta');
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
-  const requests = [];
-  page.on('requestfinished', async (request) => {
-    const sizes = await request.sizes();
-    requests.push([request.url().replace(/^https?:\/\/[^/]+/, ''), sizes.responseBodySize]);
+  await page.evaluate(() => {
+    window.shownBefore = [...document.querySelectorAll('[data-scolta-views] .views-row')];
   });
-  const form = page.locator('.views-exposed-form');
-  await form.getByLabel('Tags', { exact: true }).selectOption(TAGS.map((label) => ({ label })));
-  await form.getByRole('button', { name: 'Apply' }).click();
-  await page.waitForURL(/tags/);
+  page.removeAllListeners('request');
+  const pending = [];
+  page.on('requestfinished', (request) => pending.push(request.sizes()
+    .then((sizes) => [request.url(), sizes.responseBodySize])));
+
+  // Not promoted keeps most of the rows on screen.
+  await page.locator('.views-exposed-form').getByLabel('Promoted').selectOption('0');
+  await page.locator('.views-exposed-form').getByRole('button', { name: 'Apply' }).click();
+  await page.waitForURL(/promoted=0/);
   await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
-  await expect(listing(page).locator('.views-row')).toHaveCount(20);
+  const requests = await Promise.all(pending);
+  const { kept, added } = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('[data-scolta-views] .views-row')];
+    return {
+      kept: rows.filter((row) => window.shownBefore.includes(row)).length,
+      added: rows.filter((row) => !window.shownBefore.includes(row)).length,
+    };
+  });
 
-  // No page, no facet or sorts file again: only the fragments of new rows.
-  expect(requests.length).toBeGreaterThan(0);
-  expect(requests.every(([url]) => url.endsWith('.pf_fragment'))).toBe(true);
+  // No page, no facet or sorts file again, no fragment fetched before: one
+  // fragment per new row, and the rows that stayed are the same elements.
+  expect(kept).toBeGreaterThan(0);
+  expect(requests.map(([url]) => url).every((url) => url.endsWith('.pf_fragment') && !before.includes(url))).toBe(true);
+  expect(requests).toHaveLength(added);
 
-  const rows = requests.map((cells) => `<tr>${cells.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('');
+  const rows = requests
+    .map(([url, bytes]) => `<tr><td>${url.replace(/^https?:\/\/[^/]+/, '')}</td><td>${bytes}</td></tr>`)
+    .join('');
   await page.setContent(`<style>body{font:13px monospace}td{padding:1px 12px}</style>
-    <h3>Requests of one in-page filter change on /articles-scolta: two tags, all of</h3>
+    <h3>Requests of one in-page filter change on /articles-scolta, promoted: No</h3>
+    <p>${kept} rows stayed on screen and were neither fetched nor built again; ${added} are new.</p>
     <table><tr><th>URL</th><th>Bytes</th></tr>${rows}</table>`);
   await shot(page, 'request-log-in-page', { fullPage: true });
+});
+
+test('a change made before the last one\'s rows arrive cancels their requests', async ({ page }) => {
+  await page.goto('/articles-scolta');
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  let hold = true;
+  await page.route('**/*.pf_fragment', async (route) => {
+    if (hold) {
+      await new Promise((resolve) => { setTimeout(resolve, 3000); });
+    }
+    await route.continue().catch(() => {});
+  });
+  const cancelled = [];
+  page.on('requestfailed', (request) => cancelled.push(request.failure()?.errorText));
+  const form = page.locator('.views-exposed-form');
+  await form.getByLabel('Tags', { exact: true }).selectOption({ label: TAGS[0] });
+  await form.getByRole('button', { name: 'Apply' }).click();
+  hold = false;
+  await form.getByLabel('Category').selectOption({ label: CATEGORY });
+  await form.getByRole('button', { name: 'Apply' }).click();
+  await expect(listing(page)).toHaveAttribute('aria-busy', 'false');
+  await expect(listing(page).locator('.views-row').first()).toContainText(CATEGORY);
+  expect(cancelled.length).toBeGreaterThan(0);
+  expect(cancelled.every((error) => /ABORTED/.test(error))).toBe(true);
+});
+
+test('a single any of tags value in the query string is accepted', async ({ page, request }) => {
+  await page.goto('/articles-sql');
+  const tid = await page.locator('#edit-any-tags option').first().getAttribute('value');
+  for (const path of ['/articles-sql', '/articles-sql-ajax']) {
+    const response = await request.get(`${path}?any_tags=${tid}`);
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain('views-row');
+  }
 });
 
 test('the comparison page matches both SQL views row for row', async ({ page }) => {
