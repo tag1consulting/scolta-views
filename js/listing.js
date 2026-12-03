@@ -279,6 +279,7 @@ export async function run(index, query, offset, limit) {
   if (last.key !== key) {
     last = { key, pages: ordered(facets, sorts, query) };
   }
+  performance.mark('scolta-views:computed');
   const rows = await Promise.all(
     [...last.pages.subarray(offset, offset + limit)].map((page) =>
       gunzip(`${index.url}fragment/${facets.ids[page]}.pf_fragment`).then(decodeFragment),

@@ -203,6 +203,9 @@ class Listing {
     if (generation !== this.generation) {
       return;
     }
+    // With "computed" from the listing and "rendered" below, splits a render
+    // into filtering, fetching the rows and building them.
+    performance.mark('scolta-views:fetched');
     const { total, rows } = result;
     const elements = rows.map((row) => renderRow(row, this.spec.fields));
     if (append) {
