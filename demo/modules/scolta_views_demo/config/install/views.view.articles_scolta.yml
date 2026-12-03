@@ -82,19 +82,6 @@ display:
             label: Tags
             identifier: tags
             multiple: true
-        any_tags:
-          id: any_tags
-          table: scolta_index
-          field: tags
-          plugin_id: scolta
-          operator: or
-          value: {  }
-          exposed: true
-          expose:
-            operator_id: any_tags_op
-            label: 'Any of tags'
-            identifier: any_tags
-            multiple: true
         category:
           id: category
           table: scolta_index
