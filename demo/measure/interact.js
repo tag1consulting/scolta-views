@@ -37,11 +37,8 @@ const conditions = Object.fromEntries(Object.entries({
   '4G': { network: fourG, cpu: 1 },
   '4G-cpu': { network: fourG, cpu: 4 },
 }).filter(([name]) => option('conditions', 'unthrottled,4G,4G-cpu').split(',').includes(name)));
-const views = Object.fromEntries(Object.entries({
-  scolta: '/articles-scolta',
-  'sql-ajax': '/articles-sql-ajax',
-  sql: '/articles-sql',
-}).filter(([name]) => option('views', 'scolta,sql-ajax,sql').split(',').includes(name)));
+const paths = { scolta: '/articles-scolta', 'sql-ajax': '/articles-sql-ajax', sql: '/articles-sql' };
+const views = option('views', 'scolta,sql-ajax,sql').split(',');
 
 const rows = (sql) => drush('sql:query', sql).split('\n').map((line) => line.split('\t'));
 const [[popular], [second]] = rows("SELECT d.name FROM taxonomy_term_field_data d JOIN node__field_tags t ON t.field_tags_target_id = d.tid GROUP BY d.tid, d.name ORDER BY COUNT(*) DESC, d.tid LIMIT 2");
@@ -85,7 +82,7 @@ function query(state, sql) {
   return `?${params}`;
 }
 
-const url = (view, state) => `${base}${views[view]}${query(state, view !== 'scolta')}`;
+const url = (view, state) => `${base}${paths[view]}${query(state, view !== 'scolta')}`;
 
 // Runs in every document before its scripts. Records each click, the user's
 // action, in session storage so that it survives a page load, and marks the
@@ -174,7 +171,7 @@ async function open(context, condition, view, state) {
   // The AJAX display would send the query string it was loaded with along
   // with every change (see DemoHooks::ajaxRenderAlter()), so it starts bare
   // and reaches the state through its form.
-  await page.goto(view === 'sql-ajax' ? `${base}${views[view]}` : url(view, state));
+  await page.goto(view === 'sql-ajax' ? `${base}${paths[view]}` : url(view, state));
   await settle(page, view, 0);
   if (view === 'sql-ajax' && query(state) !== query(start)) {
     const clicked = Date.now();
@@ -403,7 +400,7 @@ try {
 
   for (let rep = 1; rep <= reps; rep++) {
     for (const [conditionName, condition] of Object.entries(conditions)) {
-      for (const view of Object.keys(views)) {
+      for (const view of views) {
         const context = await browser.newContext();
         for (const run of [1, 2]) {
           const page = await open(context, condition, view, start);
