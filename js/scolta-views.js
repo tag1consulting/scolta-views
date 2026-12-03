@@ -121,6 +121,9 @@ class Listing {
     this.controller = null;
     this.rows = document.createElement('div');
     this.container.append(this.rows);
+    // The element of each row on screen, by page URL, so a row that stays
+    // through a change is kept rather than built again.
+    this.shown = new Map();
     this.empty = container.querySelector('[data-scolta-views-empty]');
     this.form = container
       .closest('.view')
@@ -208,11 +211,14 @@ class Listing {
     // into filtering, fetching the rows and building them.
     performance.mark('scolta-views:fetched');
     const { total, rows } = result;
-    const elements = rows.map((row) => renderRow(row, this.spec.fields));
+    const elements = rows.map((row) => this.shown.get(row.url) ?? renderRow(row, this.spec.fields));
+    const shown = new Map(rows.map((row, i) => [row.url, elements[i]]));
     if (append) {
       this.rows.append(...elements);
+      this.shown = new Map([...this.shown, ...shown]);
     } else {
       this.rows.replaceChildren(...elements);
+      this.shown = shown;
     }
     this.empty.hidden = total > 0;
     this.container.querySelector('.pager')?.remove();
